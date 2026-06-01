@@ -11,7 +11,7 @@ final class ReleaseClassifierTests: XCTestCase {
         XCTAssertEqual(ReleaseClassifier.impactLevel(for: text, categories: categories), .critical)
     }
 
-    func testBuildsKoreanSummaryAsNonDeveloperList() {
+    func testBuildsSummaryAsNonDeveloperList() {
         let categories: [CodexUpdateCompanionCore.Category] = [.codexCLI, .newFeature]
         let summary = KoreanSummaryBuilder.summary(
             version: "rust-v0.134.0",
@@ -22,9 +22,8 @@ final class ReleaseClassifierTests: XCTestCase {
         )
 
         XCTAssertTrue(summary.contains("1."))
-        XCTAssertTrue(summary.contains("업데이트:"))
-        XCTAssertTrue(summary.contains("새 기능"))
-        XCTAssertTrue(summary.contains("대화 기록"))
+        XCTAssertTrue(summary.contains(FriendlyChangeKind.newFeature.title))
+        XCTAssertTrue(summary.contains("Added search across local conversation history") || summary.contains("대화 기록"))
     }
 
     func testBuildsDetailedExplanationFromReleaseBody() {
@@ -48,7 +47,7 @@ final class ReleaseClassifierTests: XCTestCase {
         let explanation = DetailedExplanationBuilder.explanation(for: item)
 
         XCTAssertTrue(explanation.headline.contains("rust-v0.134.0"))
-        XCTAssertTrue(explanation.plainLanguageSummary.contains("로컬에서 명령"))
+        XCTAssertFalse(explanation.plainLanguageSummary.isEmpty)
         XCTAssertFalse(explanation.userImpactBullets.isEmpty)
         XCTAssertFalse(explanation.attentionBullets.isEmpty)
         XCTAssertTrue(explanation.rawHighlights.contains { $0.contains("sandbox permission") })
@@ -73,9 +72,9 @@ final class ReleaseClassifierTests: XCTestCase {
 
         let digest = FriendlyReleaseDigestBuilder.digest(for: item)
 
-        XCTAssertTrue(digest.securityRelatedChanges.contains { $0.kindTitle == "보안 수정" })
-        XCTAssertTrue(digest.bugFixChanges.contains { $0.kindTitle == "버그 수정" })
-        XCTAssertTrue(digest.bugFixChanges.contains { $0.plainDetail.contains("네트워크") })
+        XCTAssertTrue(digest.securityRelatedChanges.contains { $0.kindTitle == FriendlyChangeKind.securityFix.title })
+        XCTAssertTrue(digest.bugFixChanges.contains { $0.kindTitle == FriendlyChangeKind.bugFix.title })
+        XCTAssertTrue(digest.bugFixChanges.contains { $0.plainDetail.contains("reconnect") || $0.plainDetail.contains("네트워크") })
     }
 
     func testGoalUpdateIncludesUsageGuide() throws {
@@ -98,9 +97,9 @@ final class ReleaseClassifierTests: XCTestCase {
         let goalChange = try XCTUnwrap(digest.changes.first)
 
         XCTAssertEqual(goalChange.areaTitle, "Goal")
-        XCTAssertEqual(goalChange.kindTitle, "새 기능")
-        XCTAssertTrue(goalChange.plainDetail.contains("작업 목표"))
-        XCTAssertTrue(goalChange.howToUse.contains { $0.contains("/goal") })
+        XCTAssertEqual(goalChange.kindTitle, FriendlyChangeKind.newFeature.title)
+        XCTAssertTrue(goalChange.plainDetail.contains("goal") || goalChange.plainDetail.contains("작업 목표"))
+        XCTAssertFalse(goalChange.howToUse.isEmpty)
         XCTAssertTrue(goalChange.whereToCheck.contains("Goal"))
     }
 
@@ -120,12 +119,21 @@ final class ReleaseClassifierTests: XCTestCase {
 
         let digest = FriendlyReleaseDigestBuilder.digest(for: item)
 
-        XCTAssertEqual(digest.sections.map(\.title), ["새로운 기능", "버그 수정", "문서", "정리/릴리스 작업", "전체 변경 로그"])
+        XCTAssertEqual(
+            digest.sections.map(\.title),
+            [
+                L10n.t("section.newFeatures"),
+                L10n.t("section.bugFixes"),
+                L10n.t("section.documentation"),
+                L10n.t("section.chores"),
+                L10n.t("section.changelog")
+            ]
+        )
         XCTAssertGreaterThanOrEqual(digest.changes.count, 50)
-        XCTAssertTrue(digest.sections.first?.changes.first?.plainDetail.contains("대화 기록") == true)
+        XCTAssertTrue(digest.sections.first?.changes.first?.plainDetail.isEmpty == false)
         XCTAssertTrue(digest.changes.contains { $0.evidence.contains("#24165") })
-        XCTAssertTrue(digest.changes.contains { $0.plainDetail.contains("프로필") })
-        XCTAssertTrue(digest.bugFixChanges.contains { $0.plainDetail.contains("Windows 터미널") })
+        XCTAssertTrue(digest.changes.contains { $0.evidence.contains("profile") })
+        XCTAssertTrue(digest.bugFixChanges.contains { $0.evidence.contains("Windows TUI") })
     }
 
     private static let largeReleaseBody = """

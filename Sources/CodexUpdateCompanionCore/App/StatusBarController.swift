@@ -80,8 +80,8 @@ public final class StatusBarController: NSObject {
         button.contentTintColor = store.isCodexRunning ? .controlAccentColor : .secondaryLabelColor
         button.title = store.unreadCount > 0 ? " Codex \(min(store.unreadCount, 99))" : " Codex"
         button.toolTip = store.isCodexRunning
-            ? "Codex 실행 중 - \(store.unreadCount)개 미확인 업데이트"
-            : "Codex가 실행 중이 아닙니다"
+            ? L10n.t("status.runningTooltip", store.unreadCount)
+            : L10n.t("status.notRunningTooltip")
     }
 
     @objc private func togglePopover(_ sender: AnyObject?) {

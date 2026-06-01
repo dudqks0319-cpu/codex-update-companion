@@ -156,7 +156,7 @@ struct CodexVersionService: CodexVersionProviding {
             return ("Homebrew", "brew upgrade codex")
         }
 
-        return ("직접 설치", "npm install -g @openai/codex@latest")
+        return (L10n.t("version.installMethod.direct"), "npm install -g @openai/codex@latest")
     }
 }
 

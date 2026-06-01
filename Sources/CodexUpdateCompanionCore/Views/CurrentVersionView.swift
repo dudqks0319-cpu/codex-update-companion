@@ -9,7 +9,7 @@ struct CurrentVersionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             HStack(spacing: 8) {
-                Label("Codex Mac 앱 버전", systemImage: "macwindow")
+                Label(L10n.t("version.title"), systemImage: "macwindow")
                     .font(compact ? .caption.weight(.semibold) : .headline)
 
                 Spacer()
@@ -27,12 +27,12 @@ struct CurrentVersionView: View {
                 }
                 .buttonStyle(.borderless)
                 .disabled(store.isCheckingVersions)
-                .help("설치된 Codex 버전 다시 확인")
+                .help(L10n.t("version.refreshHelp"))
             }
 
             VersionLine(
-                title: "앱 배포",
-                value: store.currentInstallation?.appDisplayVersion ?? "확인 중",
+                title: L10n.t("version.appDistribution"),
+                value: store.currentInstallation?.appDisplayVersion ?? L10n.t("state.checking"),
                 path: store.currentInstallation?.appPath,
                 icon: "macwindow",
                 note: macAppNote,
@@ -40,8 +40,8 @@ struct CurrentVersionView: View {
             )
 
             VersionLine(
-                title: "관련 릴리즈",
-                value: store.latestMacAppRelatedRelease?.version ?? "확인 중",
+                title: L10n.t("version.relatedRelease"),
+                value: store.latestMacAppRelatedRelease?.version ?? L10n.t("state.checking"),
                 path: nil,
                 icon: "tag",
                 note: macRelatedReleaseNote
@@ -51,7 +51,7 @@ struct CurrentVersionView: View {
                 Button {
                     store.open(release.url)
                 } label: {
-                    Label("Mac 앱 관련 릴리즈 보기", systemImage: "doc.text.magnifyingglass")
+                    Label(L10n.t("version.viewMacRelatedRelease"), systemImage: "doc.text.magnifyingglass")
                 }
                 .buttonStyle(.borderless)
                 .font(.caption)
@@ -62,13 +62,13 @@ struct CurrentVersionView: View {
                     Button {
                         openMacAppUpdate()
                     } label: {
-                        Label("Mac 앱 업데이트", systemImage: "arrow.down.circle")
+                        Label(L10n.t("version.updateMacApp"), systemImage: "arrow.down.circle")
                     }
 
                     Button {
                         openCodexApp()
                     } label: {
-                        Label("Codex 열기", systemImage: "arrow.up.forward.app")
+                        Label(L10n.t("version.openCodex"), systemImage: "arrow.up.forward.app")
                     }
                 }
                 .buttonStyle(.borderless)
@@ -76,8 +76,8 @@ struct CurrentVersionView: View {
             }
 
             VersionLine(
-                title: "CLI 보조",
-                value: store.currentInstallation?.cliDisplayVersion ?? "확인 중",
+                title: L10n.t("version.cliHelper"),
+                value: store.currentInstallation?.cliDisplayVersion ?? L10n.t("state.checking"),
                 path: store.currentInstallation?.cliPath,
                 icon: "terminal",
                 note: cliNote,
@@ -89,14 +89,14 @@ struct CurrentVersionView: View {
                     Button {
                         copyCLIUpdateCommand()
                     } label: {
-                        Label(copiedUpdateCommand ? "복사됨" : "업데이트 명령 복사", systemImage: copiedUpdateCommand ? "checkmark" : "doc.on.doc")
+                            Label(copiedUpdateCommand ? L10n.t("button.copied") : L10n.t("version.copyUpdateCommand"), systemImage: copiedUpdateCommand ? "checkmark" : "doc.on.doc")
                     }
 
                     if let releaseURL = (store.latestCLIRelease ?? store.latestGitHubRelease)?.url {
                         Button {
                             store.open(releaseURL)
                         } label: {
-                            Label("최신 릴리즈 열기", systemImage: "arrow.up.right.square")
+                            Label(L10n.t("version.openLatestRelease"), systemImage: "arrow.up.right.square")
                         }
                     }
                 }
@@ -113,7 +113,7 @@ struct CurrentVersionView: View {
             }
 
             if let checkedAt = store.currentInstallation?.checkedAt {
-                Text("확인 시각: \(ReleaseFormatters.dateTime.string(from: checkedAt))")
+                Text(L10n.t("version.checkedAt", ReleaseFormatters.dateTime.string(from: checkedAt)))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -125,31 +125,31 @@ struct CurrentVersionView: View {
 
     private var macAppNote: String? {
         guard let snapshot = store.currentInstallation else {
-            return "Mac 앱 버전 확인 중"
+            return L10n.t("version.macChecking")
         }
 
         if snapshot.appUpdateCheckFailed {
-            return "Mac 앱 최신 여부를 확인하지 못했습니다. 네트워크 상태를 확인한 뒤 새로고침하세요."
+            return L10n.t("version.macCheckFailed")
         }
 
         switch snapshot.appUpdateState {
         case .updateAvailable:
-            return "업데이트 가능: 최신 \(snapshot.appLatestDisplayVersion)"
+            return L10n.t("version.macUpdateAvailable", snapshot.appLatestDisplayVersion)
         case .upToDate:
-            return "최신 상태: \(snapshot.appLatestDisplayVersion)"
+            return L10n.t("version.macUpToDate", snapshot.appLatestDisplayVersion)
         case .newerThanFeed:
-            return "설치 버전이 공개 업데이트 피드보다 높습니다."
+            return L10n.t("version.macNewerThanFeed")
         case .unknown:
-            return "Mac 앱 최신 버전을 아직 비교하지 못했습니다."
+            return L10n.t("version.macUnknown")
         }
     }
 
     private var macRelatedReleaseNote: String? {
         guard let release = store.latestMacAppRelatedRelease else {
-            return "GitHub 릴리즈를 불러오면 Mac 앱에 영향 있는 릴리즈를 따로 표시합니다."
+            return L10n.t("version.macRelatedWaiting")
         }
 
-        return "\(ReleaseFormatters.date.string(from: release.publishedAt)) · GitHub 릴리즈 번호입니다. Mac 앱 배포 버전과 번호 체계가 다릅니다."
+        return L10n.t("version.macRelatedNote", ReleaseFormatters.date.string(from: release.publishedAt))
     }
 
     private var macAppNoteTone: VersionNoteTone {
@@ -173,25 +173,25 @@ struct CurrentVersionView: View {
 
     private var cliNote: String? {
         guard let currentVersion = store.currentInstallation?.cliVersion else {
-            return "CLI 버전 확인 중"
+            return L10n.t("version.cliChecking")
         }
         guard let latestRelease = store.latestCLIRelease ?? store.latestGitHubRelease else {
-            return "GitHub 릴리즈를 불러오면 최신 여부를 비교합니다."
+            return L10n.t("version.cliWaitingForGitHub")
         }
         guard let latestVersion = CodexVersionParser.semanticVersion(from: latestRelease.version) else {
-            return "최신 릴리즈 버전을 해석하지 못했습니다: \(latestRelease.version)"
+            return L10n.t("version.cliCannotParseLatest", latestRelease.version)
         }
 
         switch CodexVersionParser.compareSemanticVersions(currentVersion, latestRelease.version) {
         case .orderedAscending:
-            let installMethod = store.currentInstallation?.cliInstallMethod ?? "설치 방식 확인 불가"
-            return "최신보다 낮음: GitHub 최신 \(latestVersion) · \(installMethod)"
+            let installMethod = store.currentInstallation?.cliInstallMethod ?? L10n.t("version.installMethodUnknown")
+            return L10n.t("version.cliOutdated", latestVersion, installMethod)
         case .orderedSame:
-            return "최신: GitHub 최신 \(latestVersion)와 같음"
+            return L10n.t("version.cliUpToDate", latestVersion)
         case .orderedDescending:
-            return "설치 버전이 GitHub 최신 \(latestVersion)보다 높음"
+            return L10n.t("version.cliNewerThanGitHub", latestVersion)
         case nil:
-            return "현재 CLI와 GitHub 릴리즈의 버전 형식을 비교하지 못했습니다."
+            return L10n.t("version.cliCannotCompare")
         @unknown default:
             return nil
         }

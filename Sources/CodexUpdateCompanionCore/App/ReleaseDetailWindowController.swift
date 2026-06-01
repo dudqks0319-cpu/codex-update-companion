@@ -12,7 +12,7 @@ final class ReleaseDetailWindowController: NSWindowController {
             rootView: ReleaseDetailView(store: store, item: item)
         )
         let window = NSWindow(contentViewController: hostingController)
-        window.title = "\(item.version) 상세보기"
+        window.title = L10n.t("detail.windowTitle", item.version)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.setContentSize(NSSize(width: 760, height: 720))
         window.minSize = NSSize(width: 560, height: 520)
@@ -27,7 +27,7 @@ final class ReleaseDetailWindowController: NSWindowController {
     }
 
     func show() {
-        window?.title = "\(item.version) 상세보기"
+        window?.title = L10n.t("detail.windowTitle", item.version)
         window?.center()
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)

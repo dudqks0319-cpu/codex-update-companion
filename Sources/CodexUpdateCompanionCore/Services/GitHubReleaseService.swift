@@ -8,11 +8,11 @@ enum ReleaseFetchError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidResponse:
-            "GitHub 응답을 읽을 수 없습니다."
+            L10n.t("error.githubDecode")
         case .rateLimited:
-            "GitHub 공개 API rate limit에 도달했습니다. 잠시 뒤 다시 시도하세요."
+            L10n.t("error.githubRateLimit")
         case let .serverStatus(statusCode):
-            "GitHub releases 요청이 실패했습니다. HTTP \(statusCode)"
+            L10n.t("error.githubHTTP", statusCode)
         }
     }
 }

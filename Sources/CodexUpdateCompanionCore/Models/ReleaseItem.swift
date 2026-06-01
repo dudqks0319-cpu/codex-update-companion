@@ -9,13 +9,13 @@ public enum SourceType: String, Codable, CaseIterable, Sendable {
     var displayName: String {
         switch self {
         case .openAIChangelog:
-            "OpenAI Changelog"
+            L10n.t("source.openAIChangelog")
         case .githubRelease:
-            "GitHub Release"
+            L10n.t("source.githubRelease")
         case .githubIssue:
-            "GitHub Issue"
+            L10n.t("source.githubIssue")
         case .chatGPTReleaseNote:
-            "ChatGPT Release Note"
+            L10n.t("source.chatGPTReleaseNote")
         }
     }
 }
@@ -42,13 +42,13 @@ public enum ImpactLevel: String, Codable, CaseIterable, Comparable, Sendable {
     var displayName: String {
         switch self {
         case .low:
-            "낮음"
+            L10n.t("impact.low")
         case .medium:
-            "중간"
+            L10n.t("impact.medium")
         case .high:
-            "높음"
+            L10n.t("impact.high")
         case .critical:
-            "긴급"
+            L10n.t("impact.critical")
         }
     }
 }
@@ -70,25 +70,25 @@ public enum Category: String, Codable, CaseIterable, Identifiable, Sendable {
     var displayName: String {
         switch self {
         case .codexApp:
-            "맥앱"
+            L10n.t("category.codexApp")
         case .codexCLI:
-            "CLI"
+            L10n.t("category.codexCLI")
         case .ide:
-            "IDE"
+            L10n.t("category.ide")
         case .githubReview:
-            "GitHub 리뷰"
+            L10n.t("category.githubReview")
         case .sandbox:
-            "샌드박스"
+            L10n.t("category.sandbox")
         case .permission:
-            "권한"
+            L10n.t("category.permission")
         case .security:
-            "보안"
+            L10n.t("category.security")
         case .bugFix:
-            "버그 수정"
+            L10n.t("category.bugFix")
         case .newFeature:
-            "새 기능"
+            L10n.t("category.newFeature")
         case .breakingChange:
-            "주의 필요"
+            L10n.t("category.breakingChange")
         }
     }
 

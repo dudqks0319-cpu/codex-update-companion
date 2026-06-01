@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "CodexUpdateCompanion",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v14)
     ],
@@ -13,7 +14,10 @@ let package = Package(
     targets: [
         .target(
             name: "CodexUpdateCompanionCore",
-            path: "Sources/CodexUpdateCompanionCore"
+            path: "Sources/CodexUpdateCompanionCore",
+            resources: [
+                .process("Resources")
+            ]
         ),
         .executableTarget(
             name: "CodexUpdateCompanion",

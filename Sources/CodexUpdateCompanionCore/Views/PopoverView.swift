@@ -35,7 +35,7 @@ struct PopoverView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Codex Update Companion")
                         .font(.headline)
-                    Text(store.isCodexRunning ? "Codex 실행 중" : "Codex 대기 중")
+                    Text(store.isCodexRunning ? L10n.t("popover.codexRunning") : L10n.t("popover.codexWaiting"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -48,14 +48,14 @@ struct PopoverView: View {
                     Image(systemName: store.isLoading ? "arrow.triangle.2.circlepath" : "arrow.clockwise")
                 }
                 .buttonStyle(.borderless)
-                .help("새로고침")
+                .help(L10n.t("button.refresh"))
                 .disabled(store.isLoading)
 
                 Button(action: openSettings) {
                     Image(systemName: "gearshape")
                 }
                 .buttonStyle(.borderless)
-                .help("설정")
+                .help(L10n.t("button.settings"))
             }
 
             HStack(spacing: 8) {
@@ -69,7 +69,7 @@ struct PopoverView: View {
                 Spacer()
 
                 if store.unreadCount > 0 {
-                    Button("모두 읽음") {
+                    Button(L10n.t("button.markAllRead")) {
                         store.markAllRead()
                     }
                     .buttonStyle(.borderless)
@@ -130,7 +130,7 @@ struct PopoverView: View {
                 Image(systemName: "power")
             }
             .buttonStyle(.borderless)
-            .help("앱 종료")
+            .help(L10n.t("button.quit"))
         }
         .font(.caption2)
         .padding(.horizontal, 14)
@@ -148,14 +148,14 @@ private struct ErrorStateView: View {
             Image(systemName: "wifi.slash")
                 .font(.system(size: 36))
                 .foregroundStyle(.secondary)
-            Text("업데이트를 불러오지 못했습니다")
+            Text(L10n.t("state.loadFailed.title"))
                 .font(.headline)
             Text(message)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 300)
-            Button("다시 시도", action: retry)
+            Button(L10n.t("button.retry"), action: retry)
             Spacer()
         }
         .padding()
@@ -171,12 +171,12 @@ private struct EmptyStateView: View {
             Image(systemName: "tray")
                 .font(.system(size: 36))
                 .foregroundStyle(.secondary)
-            Text("표시할 업데이트가 없습니다")
+            Text(L10n.t("state.empty.title"))
                 .font(.headline)
-            Text("필터를 조정하거나 데이터를 새로고침하세요.")
+            Text(L10n.t("state.empty.message"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Button("새로고침", action: refresh)
+            Button(L10n.t("button.refresh"), action: refresh)
             Spacer()
         }
         .padding()

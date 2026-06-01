@@ -27,26 +27,26 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Codex Update Companion")
                 .font(.title2.weight(.semibold))
-            Text("공개 업데이트 정보만 확인하는 비공식 메뉴바 앱")
+            Text(L10n.t("settings.subtitle"))
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
     }
 
     private var versionSection: some View {
-        SettingsSection(title: "현재 설치 버전") {
+        SettingsSection(title: L10n.t("settings.section.currentVersions")) {
             CurrentVersionView(store: store)
 
-            Text("Mac 앱 버전은 설치된 Codex.app에서, CLI 버전은 터미널의 codex --version 결과에서 확인합니다.")
+            Text(L10n.t("settings.versionHelp"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
 
     private var behaviorSection: some View {
-        SettingsSection(title: "동작") {
+        SettingsSection(title: L10n.t("settings.section.behavior")) {
             Toggle(
-                "새 릴리즈 알림",
+                L10n.t("settings.toggle.notifications"),
                 isOn: Binding(
                     get: { store.notificationsEnabled },
                     set: { store.setNotificationsEnabled($0) }
@@ -54,7 +54,7 @@ struct SettingsView: View {
             )
 
             Toggle(
-                "Mac 로그인 시 자동 실행",
+                L10n.t("settings.toggle.launchAtLogin"),
                 isOn: Binding(
                     get: { store.launchAtLoginEnabled },
                     set: { store.setLaunchAtLoginEnabled($0) }
@@ -62,14 +62,14 @@ struct SettingsView: View {
             )
 
             Toggle(
-                "Codex 실행 중일 때만 메뉴바 아이콘 표시",
+                L10n.t("settings.toggle.onlyShowWhenCodexRuns"),
                 isOn: Binding(
                     get: { store.onlyShowWhenCodexRuns },
                     set: { store.setOnlyShowWhenCodexRuns($0) }
                 )
             )
 
-            Text("이 옵션을 켜면 Codex가 꺼져 있을 때 메뉴바 아이콘도 숨겨집니다. 다시 설정하려면 Codex를 먼저 실행하세요.")
+            Text(L10n.t("settings.onlyShowHelp"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -82,12 +82,12 @@ struct SettingsView: View {
     }
 
     private var interestSection: some View {
-        SettingsSection(title: "관심 영역") {
+        SettingsSection(title: L10n.t("settings.section.interests")) {
             HStack {
-                Button("전체 선택") {
+                Button(L10n.t("button.selectAll")) {
                     Category.allCases.forEach { store.toggleCategory($0, enabled: true) }
                 }
-                Button("전체 해제") {
+                Button(L10n.t("button.clearAll")) {
                     Category.allCases.forEach { store.toggleCategory($0, enabled: false) }
                 }
                 Spacer()
@@ -112,12 +112,12 @@ struct SettingsView: View {
     }
 
     private var dataSection: some View {
-        SettingsSection(title: "데이터") {
+        SettingsSection(title: L10n.t("settings.section.data")) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("캐시된 릴리즈 \(store.releases.count)개")
+                    Text(L10n.t("settings.cachedReleases", store.releases.count))
                     if let lastRefreshAt = store.lastRefreshAt {
-                        Text("마지막 새로고침: \(ReleaseFormatters.dateTime.string(from: lastRefreshAt))")
+                        Text(L10n.t("settings.lastRefresh", ReleaseFormatters.dateTime.string(from: lastRefreshAt)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -128,14 +128,14 @@ struct SettingsView: View {
                 Button {
                     Task { await store.refresh(sendNotifications: false) }
                 } label: {
-                    Label("새로고침", systemImage: "arrow.clockwise")
+                    Label(L10n.t("button.refresh"), systemImage: "arrow.clockwise")
                 }
                 .disabled(store.isLoading)
 
                 Button(role: .destructive) {
                     store.clearCache()
                 } label: {
-                    Label("캐시 삭제", systemImage: "trash")
+                    Label(L10n.t("button.clearCache"), systemImage: "trash")
                 }
             }
 
@@ -157,8 +157,13 @@ struct SettingsView: View {
     }
 
     private var noticeSection: some View {
-        SettingsSection(title: "보안 및 개인정보") {
-            Text("OpenAI 계정, GitHub 토큰, Codex 내부 파일, 사용자 프로젝트 폴더, Accessibility, Screen Recording 권한을 요구하지 않습니다.")
+        SettingsSection(title: L10n.t("settings.section.securityPrivacy")) {
+            Text(L10n.t("settings.securityPrivacyText"))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(L10n.t("settings.supportedLanguages"))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -27,6 +27,7 @@ Unofficial companion app. Not affiliated with OpenAI.
 - 새 릴리즈 알림 토글
 - 로그인 시 자동 실행 토글
 - 네트워크 실패 시 크래시 없이 에러/빈 상태 표시
+- 영어, 한국어, 일본어, 중국어 간체 UI 리소스 지원
 
 ## 빌드
 

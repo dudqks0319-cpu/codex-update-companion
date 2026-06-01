@@ -30,6 +30,7 @@ Unofficial companion app. Not affiliated with OpenAI.
 - New-release notification toggle
 - Login item toggle
 - Error and empty states instead of crashes when the network fails
+- Localized UI resources for English, Korean, Japanese, and Simplified Chinese
 
 ## Build
 

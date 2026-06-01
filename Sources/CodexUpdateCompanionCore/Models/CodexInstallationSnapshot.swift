@@ -40,18 +40,18 @@ public struct CodexInstallationSnapshot: Equatable {
         if let appVersion, let appBuild, !appBuild.isEmpty {
             return "\(appVersion) (\(appBuild))"
         }
-        return appVersion ?? "확인 불가"
+        return appVersion ?? L10n.t("state.unavailable")
     }
 
     public var cliDisplayVersion: String {
-        cliVersion ?? "확인 불가"
+        cliVersion ?? L10n.t("state.unavailable")
     }
 
     public var appLatestDisplayVersion: String {
         if let appLatestVersion, let appLatestBuild, !appLatestBuild.isEmpty {
             return "\(appLatestVersion) (\(appLatestBuild))"
         }
-        return appLatestVersion ?? "확인 불가"
+        return appLatestVersion ?? L10n.t("state.unavailable")
     }
 
     public var appUpdateState: CodexAppUpdateState {

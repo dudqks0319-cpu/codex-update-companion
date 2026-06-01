@@ -34,7 +34,7 @@ final class NotificationService: NSObject, NotificationSending, UNUserNotificati
         }
 
         let content = UNMutableNotificationContent()
-        content.title = "Codex 업데이트 \(releases.count)개 발견"
+        content.title = L10n.t("notification.newUpdates.title", releases.count)
         content.body = releases.prefix(2).map(\.version).joined(separator: ", ")
         content.sound = .default
 

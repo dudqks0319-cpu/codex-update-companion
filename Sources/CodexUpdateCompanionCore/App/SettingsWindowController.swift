@@ -6,7 +6,7 @@ final class SettingsWindowController: NSWindowController {
     init(store: ReleaseStore) {
         let hostingController = NSHostingController(rootView: SettingsView(store: store))
         let window = NSWindow(contentViewController: hostingController)
-        window.title = "Codex Update Companion 설정"
+        window.title = L10n.t("settings.windowTitle")
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.setContentSize(NSSize(width: 500, height: 560))
         window.isReleasedWhenClosed = false

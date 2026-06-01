@@ -77,7 +77,7 @@ public enum KoreanSummaryBuilder {
             .prefix(3)
             .enumerated()
             .map { index, change in
-                "\(index + 1). \(change.areaTitle) 업데이트: \(change.kindTitle) - \(change.plainDetail)"
+                L10n.t("summary.changeLine", index + 1, change.areaTitle, change.kindTitle, change.plainDetail)
             }
             .joined(separator: "\n")
     }
@@ -95,19 +95,19 @@ public enum FriendlyChangeKind: String, Equatable {
     var title: String {
         switch self {
         case .securityFix:
-            "보안 수정"
+            L10n.t("change.kind.securityFix")
         case .permissionChange:
-            "권한 변경"
+            L10n.t("change.kind.permissionChange")
         case .sandboxChange:
-            "실행 제한 변경"
+            L10n.t("change.kind.sandboxChange")
         case .bugFix:
-            "버그 수정"
+            L10n.t("change.kind.bugFix")
         case .newFeature:
-            "새 기능"
+            L10n.t("change.kind.newFeature")
         case .breakingChange:
-            "주의 필요 변경"
+            L10n.t("change.kind.breakingChange")
         case .general:
-            "일반 개선"
+            L10n.t("change.kind.general")
         }
     }
 }
@@ -195,7 +195,7 @@ public enum FriendlyReleaseDigestBuilder {
             friendlySections = [
                 FriendlyChangeSection(
                     id: "\(version)-fallback-section",
-                    title: "요약",
+                    title: L10n.t("section.summary"),
                     rawTitle: "Summary",
                     changes: fallbackChanges(version: version, title: title, categories: categories, impact: impact)
                 )
@@ -242,10 +242,10 @@ public enum FriendlyReleaseDigestBuilder {
                 areaTitle: area,
                 kind: kind,
                 kindTitle: kind.title,
-                plainDetail: "원문 설명이 짧아 세부 내용은 제한적으로만 확인됩니다. 제목 기준으로 \(title)을 확인하세요.",
-                whyItMatters: "릴리즈 노트 본문이 짧으면 실제 체감 변화가 제목이나 링크 뒤의 changelog에만 있을 수 있습니다.",
-                howToUse: ["원문 열기를 눌러 공식 릴리즈 페이지를 확인하세요.", "업데이트 후 평소 쓰던 Codex 흐름을 한 번 실행해보세요."],
-                whereToCheck: "GitHub release 원문 또는 OpenAI Codex changelog",
+                plainDetail: L10n.t("change.fallback.detail", title),
+                whyItMatters: L10n.t("change.fallback.why"),
+                howToUse: [L10n.t("change.fallback.use1"), L10n.t("change.fallback.use2")],
+                whereToCheck: L10n.t("where.originalSources"),
                 evidence: title
             )
         ]
@@ -324,25 +324,25 @@ public enum FriendlyReleaseDigestBuilder {
             return "CLI"
         }
         if containsAny(lower, ["desktop", "mac app", "macos", "app-server", "app server", "local conversation", "conversation history", "result preview"]) {
-            return "맥앱"
+            return L10n.t("area.macApp")
         }
         if containsAny(lower, ["ide", "vscode", "jetbrains", "extension"]) {
             return "IDE"
         }
         if containsAny(lower, ["github review", "pull request", "pr review", "code review"]) {
-            return "GitHub 리뷰"
+            return L10n.t("area.githubReview")
         }
         if containsAny(lower, ["mcp", "connector", "tool schema", "hook", "extension", "subagent", "read-only", "readonlyhint"]) {
-            return "확장/도구"
+            return L10n.t("area.extensionsTools")
         }
         if containsAny(lower, ["packaging", "artifact", "dotslash", "release-build", "v8", "zsh"]) {
-            return "배포/패키징"
+            return L10n.t("area.packaging")
         }
         if containsAny(lower, ["trace", "analytics", "websocket", "compaction", "turnstarted"]) {
-            return "원격/분석"
+            return L10n.t("area.remoteAnalytics")
         }
         if containsAny(lower, ["sandbox", "permission", "auth", "login"]) {
-            return "보안/권한"
+            return L10n.t("area.securityPermissions")
         }
 
         return primaryAreaTitle(categories)
@@ -350,7 +350,7 @@ public enum FriendlyReleaseDigestBuilder {
 
     private static func primaryAreaTitle(_ categories: [Category]) -> String {
         if categories.contains(.codexApp) {
-            return "맥앱"
+            return L10n.t("area.macApp")
         }
         if categories.contains(.codexCLI) {
             return "CLI"
@@ -359,16 +359,20 @@ public enum FriendlyReleaseDigestBuilder {
             return "IDE"
         }
         if categories.contains(.githubReview) {
-            return "GitHub 리뷰"
+            return L10n.t("area.githubReview")
         }
         if categories.contains(.sandbox) || categories.contains(.permission) || categories.contains(.security) {
-            return "보안/권한"
+            return L10n.t("area.securityPermissions")
         }
         return "Codex"
     }
 
     private static func plainDetail(for line: String, kind: FriendlyChangeKind) -> String {
         let lower = line.lowercased()
+
+        guard L10n.prefersKorean else {
+            return L10n.t("plain.generic", kind.title, line)
+        }
 
         if lower.contains("search across local conversation history") {
             return "내 Mac에 있는 Codex 대화 기록을 검색하고 결과 미리보기를 볼 수 있게 했습니다."
@@ -467,6 +471,10 @@ public enum FriendlyReleaseDigestBuilder {
     private static func whyItMatters(for line: String, kind: FriendlyChangeKind) -> String {
         let lower = line.lowercased()
 
+        guard L10n.prefersKorean else {
+            return L10n.t("why.generic", kind.title)
+        }
+
         if lower.contains("goal") || lower.contains("/goal") {
             return "긴 작업을 하다 보면 Codex가 무엇을 완료해야 하는지 흐려질 수 있습니다. Goal은 목표와 완료 기준을 고정해서 중간에 방향이 틀어지는 일을 줄여줍니다."
         }
@@ -518,6 +526,14 @@ public enum FriendlyReleaseDigestBuilder {
 
     private static func howToUse(for line: String, kind: FriendlyChangeKind) -> [String] {
         let lower = line.lowercased()
+
+        guard L10n.prefersKorean else {
+            return [
+                L10n.t("how.generic1"),
+                L10n.t("how.generic2"),
+                L10n.t("how.generic3")
+            ]
+        }
 
         if lower.contains("goal") || lower.contains("/goal") {
             return [
@@ -604,36 +620,36 @@ public enum FriendlyReleaseDigestBuilder {
         let lower = line.lowercased()
 
         if lower.contains("goal") || lower.contains("/goal") {
-            return "Codex 입력창의 `/goal` 기능 또는 Goal 상태 UI"
+            return L10n.t("where.goal")
         }
         if lower.contains("conversation history") || lower.contains("search") {
-            return "Codex 앱의 검색 또는 대화 기록 영역"
+            return L10n.t("where.search")
         }
         if area == "CLI" {
-            return "터미널에서 `codex` 명령과 관련 설정"
+            return L10n.t("where.cli")
         }
-        if area == "맥앱" {
-            return "Codex Mac 앱 화면, 메뉴바, 설정"
+        if area == L10n.t("area.macApp") {
+            return L10n.t("where.macApp")
         }
         if area == "IDE" {
-            return "사용 중인 IDE 확장 설정과 명령 팔레트"
+            return L10n.t("where.ide")
         }
-        if area == "GitHub 리뷰" {
-            return "GitHub PR 리뷰 화면과 Codex 리뷰 결과"
+        if area == L10n.t("area.githubReview") {
+            return L10n.t("where.githubReview")
         }
-        if area == "보안/권한" {
-            return "권한 요청 팝업, sandbox/approval 메시지, 설정"
+        if area == L10n.t("area.securityPermissions") {
+            return L10n.t("where.securityPermissions")
         }
-        if area == "확장/도구" {
-            return "MCP 설정, 커넥터 도구 목록, 플러그인/후크 실행 결과"
+        if area == L10n.t("area.extensionsTools") {
+            return L10n.t("where.extensionsTools")
         }
-        if area == "배포/패키징" {
-            return "GitHub release asset, npm 패키지, macOS 아티팩트"
+        if area == L10n.t("area.packaging") {
+            return L10n.t("where.packaging")
         }
-        if area == "원격/분석" {
-            return "원격 세션 로그, 재연결 메시지, trace/analytics 로그"
+        if area == L10n.t("area.remoteAnalytics") {
+            return L10n.t("where.remoteAnalytics")
         }
-        return "원문 릴리즈 노트와 OpenAI Codex changelog"
+        return L10n.t("where.originalSources")
     }
 
     private struct MarkdownSection {
@@ -643,7 +659,7 @@ public enum FriendlyReleaseDigestBuilder {
 
     private static func markdownSections(from body: String) -> [MarkdownSection] {
         var sections: [MarkdownSection] = []
-        var currentTitle = "요약"
+        var currentTitle = L10n.t("section.summary")
         var currentLines: [String] = []
 
         func flush() {
@@ -688,21 +704,21 @@ public enum FriendlyReleaseDigestBuilder {
         let lower = title.lowercased()
 
         if lower.contains("new feature") || lower.contains("feature") {
-            return "새로운 기능"
+            return L10n.t("section.newFeatures")
         }
         if lower.contains("bug") || lower.contains("fix") {
-            return "버그 수정"
+            return L10n.t("section.bugFixes")
         }
         if lower.contains("documentation") || lower.contains("docs") {
-            return "문서"
+            return L10n.t("section.documentation")
         }
         if lower.contains("chore") {
-            return "정리/릴리스 작업"
+            return L10n.t("section.chores")
         }
         if lower.contains("changelog") || lower.contains("changed") {
-            return "전체 변경 로그"
+            return L10n.t("section.changelog")
         }
-        if title == "요약" {
+        if title == L10n.t("section.summary") {
             return title
         }
         return title
@@ -753,7 +769,7 @@ public enum DetailedExplanationBuilder {
     public static func explanation(for item: ReleaseItem) -> DetailedReleaseExplanation {
         let highlights = meaningfulLines(from: item.rawBody)
         let primaryCategory = primaryCategoryPhrase(item.categories)
-        let headline = "\(item.version): \(primaryCategory) 업데이트 상세"
+        let headline = L10n.t("detail.headline", item.version, primaryCategory)
         let plainLanguageSummary = plainLanguageSummary(for: item, primaryCategory: primaryCategory, highlights: highlights)
 
         return DetailedReleaseExplanation(
@@ -774,50 +790,50 @@ public enum DetailedExplanationBuilder {
         let impact = item.impactLevel.displayName
 
         if item.categories.contains(.security) || item.categories.contains(.permission) {
-            return "이번 업데이트는 \(primaryCategory)에서 보안, 인증, 권한 흐름과 관련된 변경이 포함된 것으로 보입니다. 중요도는 \(impact)입니다. 특히 \(firstHighlight)을 확인해야 합니다."
+            return L10n.t("detail.summary.securityPermission", primaryCategory, impact, firstHighlight)
         }
 
         if item.categories.contains(.breakingChange) {
-            return "이번 업데이트는 기존 동작이 달라질 수 있는 변경을 포함합니다. 중요도는 \(impact)입니다. 업데이트 전후로 설정, 명령어, 자동화 스크립트가 같은 방식으로 동작하는지 확인하는 편이 좋습니다."
+            return L10n.t("detail.summary.breaking", impact)
         }
 
         if item.categories.contains(.sandbox) {
-            return "이번 업데이트는 Codex가 로컬에서 명령을 실행하거나 파일/네트워크 접근을 제한하는 방식과 관련된 변화가 있을 수 있습니다. 중요도는 \(impact)이며, \(firstHighlight)을 중심으로 확인하면 됩니다."
+            return L10n.t("detail.summary.sandbox", impact, firstHighlight)
         }
 
         if item.categories.contains(.bugFix) {
-            return "이번 업데이트는 사용 중 겪던 오류, 크래시, 재시도, 연결 안정성 같은 문제를 줄이는 성격이 큽니다. 중요도는 \(impact)이며, \(firstHighlight)이 핵심 단서입니다."
+            return L10n.t("detail.summary.bugFix", impact, firstHighlight)
         }
 
         if item.categories.contains(.newFeature) {
-            return "이번 업데이트는 \(primaryCategory)에 새 기능이나 지원 범위 확대가 들어간 릴리즈로 보입니다. 중요도는 \(impact)이며, \(firstHighlight)을 먼저 보면 체감 변화를 빠르게 파악할 수 있습니다."
+            return L10n.t("detail.summary.newFeature", primaryCategory, impact, firstHighlight)
         }
 
-        return "이번 릴리즈는 \(primaryCategory) 관련 일반 업데이트입니다. 중요도는 \(impact)이며, 원문 릴리즈 노트가 짧다면 실제 변경은 GitHub 커밋이나 changelog 링크에서 추가 확인이 필요합니다."
+        return L10n.t("detail.summary.general", primaryCategory, impact)
     }
 
     private static func userImpactBullets(for item: ReleaseItem, highlights: [String]) -> [String] {
         var bullets: [String] = []
 
         if item.categories.contains(.codexApp) {
-            bullets.append("Mac 앱 사용자라면 앱 실행, 메뉴, 세션 표시, 알림 같은 데스크톱 경험이 달라졌는지 확인하세요.")
+            bullets.append(L10n.t("impact.macApp"))
         }
         if item.categories.contains(.codexCLI) {
-            bullets.append("CLI 사용자라면 기존 명령어, 설정 파일, sandbox/approval 동작이 그대로 맞는지 확인하세요.")
+            bullets.append(L10n.t("impact.cli"))
         }
         if item.categories.contains(.ide) {
-            bullets.append("IDE 확장 사용자는 에디터 연결, 리뷰 표시, 명령 실행 흐름이 달라졌는지 확인하면 좋습니다.")
+            bullets.append(L10n.t("impact.ide"))
         }
         if item.categories.contains(.githubReview) {
-            bullets.append("GitHub Review 기능을 쓰는 경우 PR 댓글, 리뷰 권한, 체크 결과 표시 흐름을 확인하세요.")
+            bullets.append(L10n.t("impact.githubReview"))
         }
 
         highlights.prefix(3).forEach { highlight in
-            bullets.append("원문 주요 항목: \(highlight)")
+            bullets.append(L10n.t("impact.highlight", highlight))
         }
 
         if bullets.isEmpty {
-            bullets.append("원문 릴리즈 노트가 짧아 사용자 영향은 제한적으로만 추정됩니다.")
+            bullets.append(L10n.t("impact.limited"))
         }
 
         return bullets
@@ -827,19 +843,19 @@ public enum DetailedExplanationBuilder {
         var bullets: [String] = []
 
         if item.impactLevel >= .high {
-            bullets.append("중요도가 높으므로 업데이트 직후 자주 쓰는 워크플로우를 한 번 실행해보는 것이 좋습니다.")
+            bullets.append(L10n.t("caution.highImpact"))
         }
         if item.categories.contains(.breakingChange) {
-            bullets.append("breaking/deprecated/remove 계열 단어가 감지되었습니다. 기존 자동화나 스크립트가 깨질 수 있습니다.")
+            bullets.append(L10n.t("caution.breaking"))
         }
         if item.categories.contains(.permission) || item.categories.contains(.sandbox) {
-            bullets.append("권한 또는 sandbox 관련 변경은 로컬 파일 접근, 네트워크 접근, 승인 프롬프트 체감에 영향을 줄 수 있습니다.")
+            bullets.append(L10n.t("caution.permissionSandbox"))
         }
         if item.categories.contains(.security) {
-            bullets.append("보안 관련 릴리즈는 가능한 빨리 적용하고, 관련 설정이 의도대로 유지되는지 확인하세요.")
+            bullets.append(L10n.t("caution.security"))
         }
 
-        bullets.append("이 설명은 공개 GitHub release 원문을 로컬 규칙으로 풀어쓴 것입니다. 공식 판단은 원문 링크와 OpenAI changelog를 기준으로 확인하세요.")
+        bullets.append(L10n.t("caution.localRules"))
         return bullets
     }
 

@@ -52,32 +52,32 @@ struct ReleaseDetailView: View {
             Button {
                 store.open(item.url)
             } label: {
-                Label("원문 열기", systemImage: "arrow.up.right.square")
+                Label(L10n.t("button.openOriginal"), systemImage: "arrow.up.right.square")
             }
 
             Button {
                 item.isRead ? store.markUnread(item) : store.markRead(item)
             } label: {
-                Label(item.isRead ? "읽지 않음" : "읽음", systemImage: item.isRead ? "circle" : "checkmark.circle")
+                Label(item.isRead ? L10n.t("button.markUnread") : L10n.t("button.markReadShort"), systemImage: item.isRead ? "circle" : "checkmark.circle")
             }
         }
         .padding(20)
     }
 
     private var explanationSection: some View {
-        DetailSection(title: "풀어쓴 설명") {
+        DetailSection(title: L10n.t("detail.section.explanation")) {
             Text(explanation.plainLanguageSummary)
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("외부 LLM이나 계정 연동 없이, 공개 릴리즈 원문을 로컬 규칙으로 풀어쓴 설명입니다.")
+            Text(L10n.t("detail.explanation.localRules"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
 
     private var changeSummarySection: some View {
-        DetailSection(title: "한눈에 보기") {
+        DetailSection(title: L10n.t("detail.section.overview")) {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(digest.changes.prefix(5).enumerated()), id: \.element.id) { index, change in
                     FriendlyChangeRow(index: index + 1, change: change, showsEvidence: false)
@@ -87,7 +87,7 @@ struct ReleaseDetailView: View {
     }
 
     private var allChangesSection: some View {
-        DetailSection(title: "세부 변경 전체") {
+        DetailSection(title: L10n.t("detail.section.allChanges")) {
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(digest.sections) { section in
                     FriendlyChangeSectionView(section: section)
@@ -97,14 +97,14 @@ struct ReleaseDetailView: View {
     }
 
     private var securityBugSection: some View {
-        DetailSection(title: "어떤 보안이고, 어떤 버그인가") {
+        DetailSection(title: L10n.t("detail.section.securityBugs")) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("보안/권한 관련", systemImage: "lock.shield")
+                    Label(L10n.t("detail.securityRelated"), systemImage: "lock.shield")
                         .font(.subheadline.weight(.semibold))
 
                     if digest.securityRelatedChanges.isEmpty {
-                        Text("이 릴리즈 노트에서는 명확한 보안 수정 항목이 감지되지 않았습니다.")
+                        Text(L10n.t("detail.noSecurity"))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     } else {
@@ -117,11 +117,11 @@ struct ReleaseDetailView: View {
                 Divider()
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("버그 수정 관련", systemImage: "wrench.and.screwdriver")
+                    Label(L10n.t("detail.bugFixRelated"), systemImage: "wrench.and.screwdriver")
                         .font(.subheadline.weight(.semibold))
 
                     if digest.bugFixChanges.isEmpty {
-                        Text("이 릴리즈 노트에서는 명확한 버그 수정 항목이 감지되지 않았습니다.")
+                        Text(L10n.t("detail.noBugs"))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     } else {
@@ -135,7 +135,7 @@ struct ReleaseDetailView: View {
     }
 
     private var impactSection: some View {
-        DetailSection(title: "사용자에게 무슨 의미인가") {
+        DetailSection(title: L10n.t("detail.section.userImpact")) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(explanation.userImpactBullets, id: \.self) { bullet in
                     BulletText(bullet)
@@ -145,7 +145,7 @@ struct ReleaseDetailView: View {
     }
 
     private var highlightsSection: some View {
-        DetailSection(title: "주의할 점") {
+        DetailSection(title: L10n.t("detail.section.cautions")) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     Text(item.impactLevel.displayName)
@@ -169,9 +169,9 @@ struct ReleaseDetailView: View {
     }
 
     private var rawNotesSection: some View {
-        DetailSection(title: "원문 릴리즈 노트") {
+        DetailSection(title: L10n.t("detail.section.rawNotes")) {
             if item.rawBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text("GitHub release 본문이 비어 있습니다. 원문 링크 또는 OpenAI changelog를 확인하세요.")
+                Text(L10n.t("detail.emptyRawNotes"))
                     .foregroundStyle(.secondary)
             } else {
                 Text(item.rawBody)
@@ -211,21 +211,21 @@ private struct FriendlyChangeRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(index). \(change.areaTitle) 업데이트: \(change.kindTitle)")
+            Text(L10n.t("change.row.title", index, change.areaTitle, change.kindTitle))
                 .font(.callout.weight(.semibold))
             Text(change.plainDetail)
                 .fixedSize(horizontal: false, vertical: true)
 
             if showsUsage {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("왜 중요한가")
+                    Text(L10n.t("detail.whyItMatters"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Text(change.whyItMatters)
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("어떻게 써보나")
+                    Text(L10n.t("detail.howToUse"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
@@ -236,7 +236,7 @@ private struct FriendlyChangeRow: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Text("확인 위치: \(change.whereToCheck)")
+                    Text(L10n.t("detail.whereToCheck", change.whereToCheck))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.top, 3)
@@ -246,7 +246,7 @@ private struct FriendlyChangeRow: View {
             }
 
             if showsEvidence {
-                Text("원문 근거: \(change.evidence)")
+                Text(L10n.t("detail.evidence", change.evidence))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
@@ -265,7 +265,7 @@ private struct FriendlyChangeSectionView: View {
                 Text(section.title)
                     .font(.subheadline.weight(.semibold))
 
-                Text("\(section.changes.count)개")
+                Text(L10n.t("detail.count", section.changes.count))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 7)

@@ -40,7 +40,7 @@ struct ReleaseCardView: View {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(digest.changes.prefix(4).enumerated()), id: \.element.id) { index, change in
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("\(index + 1). \(change.areaTitle) 업데이트: \(change.kindTitle)")
+                        Text(L10n.t("change.row.title", index + 1, change.areaTitle, change.kindTitle))
                             .font(.callout.weight(.semibold))
                             .foregroundStyle(.primary)
                         Text(change.plainDetail)
@@ -55,19 +55,19 @@ struct ReleaseCardView: View {
 
             HStack(spacing: 10) {
                 Button(action: openDetails) {
-                    Label("상세", systemImage: "doc.text.magnifyingglass")
+                    Label(L10n.t("button.details"), systemImage: "doc.text.magnifyingglass")
                 }
 
                 Button {
                     store.open(item.url)
                 } label: {
-                    Label("원문", systemImage: "arrow.up.right.square")
+                    Label(L10n.t("button.original"), systemImage: "arrow.up.right.square")
                 }
 
                 Button {
                     item.isRead ? store.markUnread(item) : store.markRead(item)
                 } label: {
-                    Label(item.isRead ? "읽지 않음" : "읽음 처리", systemImage: item.isRead ? "circle" : "checkmark.circle")
+                    Label(item.isRead ? L10n.t("button.markUnread") : L10n.t("button.markRead"), systemImage: item.isRead ? "circle" : "checkmark.circle")
                 }
 
                 Spacer()

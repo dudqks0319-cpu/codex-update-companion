@@ -214,7 +214,7 @@ public final class ReleaseStore: ObservableObject {
             releases = []
             errorMessage = nil
         } catch {
-            errorMessage = "캐시를 삭제하지 못했습니다: \(error.localizedDescription)"
+            errorMessage = L10n.t("error.clearCache", error.localizedDescription)
         }
     }
 
@@ -240,7 +240,7 @@ public final class ReleaseStore: ObservableObject {
             settingsErrorMessage = nil
         } catch {
             launchAtLoginEnabled = loginItemService.isEnabled
-            settingsErrorMessage = "로그인 시 자동 실행 설정을 변경하지 못했습니다: \(error.localizedDescription)"
+            settingsErrorMessage = L10n.t("error.launchAtLogin", error.localizedDescription)
         }
     }
 
@@ -284,7 +284,7 @@ public final class ReleaseStore: ObservableObject {
         do {
             try cacheStore.save(releases)
         } catch {
-            errorMessage = "캐시 저장에 실패했습니다: \(error.localizedDescription)"
+            errorMessage = L10n.t("error.saveCache", error.localizedDescription)
         }
     }
 
