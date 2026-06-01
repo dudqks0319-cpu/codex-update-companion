@@ -2,6 +2,8 @@
 
 > Understand what changed in Codex before updating.
 
+![Codex Update Companion promotional screenshot](docs/assets/codex-update-companion-promo.png)
+
 Codex Update Companion은 Codex 앱/CLI 업데이트를 macOS 메뉴바에서 추적하고, 긴 릴리즈 노트를 사람이 읽기 쉬운 설명으로 풀어주는 privacy-first 오픈소스 앱입니다.
 
 macOS 14+용 비공식 Codex 업데이트 메뉴바 앱입니다. Codex 앱 실행 여부와 설치 버전을 확인하고, 공식 OpenAI Codex changelog, Codex Mac 앱 업데이트 피드, 공개 GitHub `openai/codex` releases를 메뉴바 팝오버에서 보여줍니다.
