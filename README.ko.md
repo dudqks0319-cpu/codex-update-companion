@@ -127,6 +127,12 @@ swift test
 
 이 저장소는 MIT 라이선스로 공개됩니다. 배포 파일은 GitHub Releases에서 notarized DMG로 제공합니다.
 
+현재 베타 버전은 터미널 한 줄로 설치할 수 있습니다.
+
+```bash
+tmp="$(mktemp -d)" && curl -L "https://github.com/dudqks0319-cpu/codex-update-companion/releases/download/v0.1.0-beta.2/CodexUpdateCompanion.dmg" -o "$tmp/CodexUpdateCompanion.dmg" && hdiutil attach "$tmp/CodexUpdateCompanion.dmg" -mountpoint "$tmp/CodexUpdateCompanion" -quiet && cp -R "$tmp/CodexUpdateCompanion/Codex Update Companion.app" /Applications/ && hdiutil detach "$tmp/CodexUpdateCompanion" -quiet && open "/Applications/Codex Update Companion.app"
+```
+
 현재 베타 릴리즈:
 
 - `v0.1.0-beta.2`

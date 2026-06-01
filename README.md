@@ -134,6 +134,12 @@ This app only uses:
 
 This repository is public under the MIT license. Distribution builds are provided as notarized DMGs through GitHub Releases.
 
+Install the current beta with one terminal command:
+
+```bash
+tmp="$(mktemp -d)" && curl -L "https://github.com/dudqks0319-cpu/codex-update-companion/releases/download/v0.1.0-beta.2/CodexUpdateCompanion.dmg" -o "$tmp/CodexUpdateCompanion.dmg" && hdiutil attach "$tmp/CodexUpdateCompanion.dmg" -mountpoint "$tmp/CodexUpdateCompanion" -quiet && cp -R "$tmp/CodexUpdateCompanion/Codex Update Companion.app" /Applications/ && hdiutil detach "$tmp/CodexUpdateCompanion" -quiet && open "/Applications/Codex Update Companion.app"
+```
+
 Current beta release:
 
 - `v0.1.0-beta.2`
