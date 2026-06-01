@@ -2,35 +2,38 @@
 
 > Understand what changed in Codex before updating.
 
+[한국어 README](README.ko.md)
+
 ![Codex Update Companion promotional screenshot](docs/assets/codex-update-companion-promo.png)
 
-Codex Update Companion은 Codex 앱/CLI 업데이트를 macOS 메뉴바에서 추적하고, 긴 릴리즈 노트를 사람이 읽기 쉬운 설명으로 풀어주는 privacy-first 오픈소스 앱입니다.
+Codex Update Companion is a privacy-first, unofficial macOS menu bar app for tracking Codex Mac app and CLI updates. It turns long release notes into readable, source-backed summaries from your menu bar.
 
-macOS 14+용 비공식 Codex 업데이트 메뉴바 앱입니다. Codex 앱 실행 여부와 설치 버전을 확인하고, 공식 OpenAI Codex changelog, Codex Mac 앱 업데이트 피드, 공개 GitHub `openai/codex` releases를 메뉴바 팝오버에서 보여줍니다.
+It checks whether the Codex app is running, compares installed and latest Codex versions, and shows updates from the official OpenAI Codex changelog, the Codex Mac app update feed, and the public `openai/codex` GitHub releases.
 
 Unofficial companion app. Not affiliated with OpenAI.
 
-## 주요 기능
+## Features
 
-- `NSStatusItem` 기반 메뉴바 앱
-- Dock 아이콘 기본 숨김
-- `NSWorkspace`로 Codex 앱 실행/종료 감지
-- Codex Mac 앱 배포 버전과 최신 앱 업데이트 피드 비교
-- GitHub 공개 Releases API 조회
-- OpenAI Codex changelog 항목 수집 및 앱/CLI/IDE/GitHub/모델/플러그인/보안 영역 분류
-- 릴리즈 카드: 버전, 날짜, 제목, 규칙 기반 한글 요약, 중요도, 원문 링크
-- 상세보기 창: 풀어쓴 한글 설명, 사용자 영향, 주의할 점, 원문 릴리즈 노트
-- 긴 GitHub release note를 `New Features`, `Bug Fixes`, `Documentation`, `Chores`, `Changelog` 섹션별로 파싱
-- PR 번호, 작성자, 원문 근거 보존
-- 로컬 JSON 캐시 저장 및 재실행 후 유지
-- 읽음/읽지 않음 처리
-- 새 릴리즈 알림 토글
-- 로그인 시 자동 실행 토글
-- 네트워크 실패 시 크래시 없이 에러/빈 상태 표시
+- Native macOS menu bar app built with `NSStatusItem`
+- Dock icon hidden by default
+- Codex app launch/quit detection through `NSWorkspace`
+- Installed Codex Mac app version and latest appcast comparison
+- Public GitHub Releases API fetcher
+- Official OpenAI Codex changelog fetcher
+- Surface classification for Mac App, CLI, IDE, GitHub Review, model, plugin, and security-related updates
+- Release cards with version, date, title, rule-based summary, impact level, and original source link
+- Detail window with plain-language explanation, user impact, cautions, source evidence, and original release notes
+- Long GitHub release notes parsed into `New Features`, `Bug Fixes`, `Documentation`, `Chores`, and `Changelog`
+- PR numbers, authors, and source evidence preserved where available
+- Local JSON cache that survives app restarts
+- Read/unread state
+- New-release notification toggle
+- Login item toggle
+- Error and empty states instead of crashes when the network fails
 
-## 빌드
+## Build
 
-터미널:
+Terminal:
 
 ```bash
 swift build
@@ -38,49 +41,53 @@ swift build
 
 Xcode:
 
-1. Xcode에서 `Package.swift`를 연다.
-2. `CodexUpdateCompanion` scheme을 선택한다.
-3. macOS 대상으로 Build 또는 Run을 실행한다.
+1. Open `Package.swift` in Xcode.
+2. Select the `CodexUpdateCompanion` scheme.
+3. Build or run for macOS.
 
-## 실행
+## Run
 
-개발용 앱 번들을 만들고 실행하려면:
+Create and launch a development app bundle:
 
 ```bash
 ./script/build_and_run.sh
 ```
 
-검증 실행:
+Run verification:
 
 ```bash
 ./script/build_and_run.sh --verify
 ```
 
-CI용 번들 구조 검증:
+Verify the app bundle structure for CI:
 
 ```bash
 ./script/build_and_run.sh --verify-bundle
 ```
 
-로그 확인:
+Show logs:
 
 ```bash
 ./script/build_and_run.sh --logs
 ```
 
-빌드 결과 앱 번들은 `dist/Codex Update Companion.app`에 생성됩니다.
+The generated app bundle is written to:
 
-## 스크립트 구분
+```text
+dist/Codex Update Companion.app
+```
 
-- `script/build_and_run.sh`: 개발용. 디버그 번들을 만들고 실행/로그/검증을 수행합니다.
-- `script/build_bundle.sh`: 디버그 또는 릴리즈 앱 번들만 생성합니다.
-- `script/verify_bundle.sh`: 앱 번들 구조를 검증합니다. `--strict-signing`을 붙이면 서명/Gatekeeper 검증도 수행합니다.
-- `script/package_dmg.sh`: 앱 번들을 DMG로 패키징합니다. `hdiutil`을 사용하므로 샌드박스나 CI 환경에서는 실패할 수 있고, 실제 배포 전에는 로컬 macOS 서명 환경에서 한 번 검증해야 합니다.
-- `script/notarize.sh`: notarization 제출과 stapling을 수행합니다.
+## Scripts
+
+- `script/build_and_run.sh`: development script for building, launching, logging, and verification.
+- `script/build_bundle.sh`: creates a debug or release app bundle without launching it.
+- `script/verify_bundle.sh`: validates the app bundle structure. Add `--strict-signing` to verify signing and Gatekeeper assessment.
+- `script/package_dmg.sh`: packages the app bundle into a DMG. It uses `hdiutil`, so it can fail in sandboxed or CI environments; verify locally on macOS before distribution.
+- `script/notarize.sh`: submits the DMG for notarization and staples the result.
 
 ## CI
 
-`.github/workflows/release-gate.yml`은 `main` push와 PR마다 다음을 실행합니다.
+`.github/workflows/release-gate.yml` runs on pushes to `main` and pull requests:
 
 ```bash
 swift build
@@ -89,57 +96,57 @@ swift test
 ./script/verify_bundle.sh "dist/Codex Update Companion.app"
 ```
 
-## 데이터와 권한
+## Data And Permissions
 
-이 앱은 다음을 하지 않습니다.
+This app does **not**:
 
-- OpenAI 로그인 정보 요청
-- GitHub personal access token 요청
-- Codex 앱 내부 파일 읽기/수정
-- 사용자 프로젝트 폴더 스캔
-- Accessibility 권한 요청
-- Screen Recording 권한 요청
+- Ask for OpenAI login information
+- Ask for a GitHub personal access token
+- Read or modify Codex app internal files
+- Scan user project folders
+- Request Accessibility permission
+- Request Screen Recording permission
 
-이 앱은 다음만 사용합니다.
+This app only uses:
 
-- 실행 중인 앱 목록에서 Codex 앱 여부 확인
-- `https://api.github.com/repos/openai/codex/releases?per_page=20` 공개 API 조회
-- `https://developers.openai.com/codex/changelog` 공식 changelog 조회
-- `https://persistent.oaistatic.com/codex-app-prod/appcast.xml` Codex Mac 앱 업데이트 피드 조회
-- CLI 버전 확인을 위해 `/usr/bin/env codex --version` 실행. 이 실행은 3초 timeout이 적용됩니다.
-- Application Support 아래 로컬 JSON 캐시 저장
-- 사용자가 켠 경우 macOS 알림
+- Running application metadata to detect whether Codex is open
+- Public GitHub Releases API: `https://api.github.com/repos/openai/codex/releases?per_page=20`
+- Official OpenAI Codex changelog: `https://developers.openai.com/codex/changelog`
+- Public Codex Mac app update feed: `https://persistent.oaistatic.com/codex-app-prod/appcast.xml`
+- `/usr/bin/env codex --version` to check the local CLI version, with a 3-second timeout
+- Local JSON cache under Application Support
+- macOS notifications, only when enabled by the user
 
-## 배포
+## Distribution
 
-이 저장소는 MIT 라이선스로 공개됩니다. 배포 파일은 GitHub Releases에서 notarized DMG로 제공합니다.
+This repository is public under the MIT license. Distribution builds are provided as notarized DMGs through GitHub Releases.
 
-현재 베타 릴리즈:
+Current beta release:
 
 - `v0.1.0-beta.2`
-- 배포 파일: `CodexUpdateCompanion.dmg`
+- Asset: `CodexUpdateCompanion.dmg`
 - SHA-256: `f01a5b3df44506c11e90095476ec599757adbf6ce4a4ee7a07428c33a6b73a82`
 - Apple notarization: Accepted
-- Stapling: 완료
+- Stapling: complete
 
 ## Why This Exists
 
-Codex updates move fast. Some releases include dozens of changes across CLI, TUI, MCP, OAuth, tool schemas, packaging, remote sessions, and permission behavior.
+Codex updates move fast. Some releases include dozens of changes across CLI, TUI, MCP, OAuth, tool schemas, packaging, remote sessions, permission behavior, and the Mac app.
 
 Codex Update Companion turns those long release notes into a readable, source-backed explanation from your macOS menu bar.
 
-## 직접 배포 체크리스트
+## Direct Distribution Checklist
 
-초기 베타 릴리즈 노트는 `docs/releases/`에 있습니다.
+Early beta release notes are kept in `docs/releases/`.
 
-1. Apple Developer Program 계정 준비
-2. Developer ID Application 인증서로 서명
-3. Hardened Runtime 활성화
-4. 앱 번들 notarization
-5. DMG 패키징
-6. README와 Privacy Policy 포함
+1. Prepare an Apple Developer Program account.
+2. Sign with a Developer ID Application certificate.
+3. Enable Hardened Runtime.
+4. Notarize the app bundle or DMG.
+5. Package the DMG.
+6. Include README and privacy documentation.
 
-예시 흐름:
+Example flow:
 
 ```bash
 ./script/build_bundle.sh release
@@ -150,7 +157,7 @@ codesign --force --deep --options runtime --sign "Developer ID Application: <Tea
 ./script/notarize.sh "dist/CodexUpdateCompanion.dmg" "<profile>"
 ```
 
-## 고지
+## Notice
 
 Unofficial companion app. Not affiliated with OpenAI.
 
