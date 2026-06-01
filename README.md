@@ -1,6 +1,12 @@
 # Codex Update Companion
 
+> Understand what changed in Codex before updating.
+
+Codex Update Companion은 Codex 앱/CLI 업데이트를 macOS 메뉴바에서 추적하고, 긴 릴리즈 노트를 사람이 읽기 쉬운 설명으로 풀어주는 privacy-first 오픈소스 앱입니다.
+
 macOS 14+용 비공식 Codex 업데이트 메뉴바 앱입니다. Codex 앱 실행 여부와 설치 버전을 확인하고, 공식 OpenAI Codex changelog, Codex Mac 앱 업데이트 피드, 공개 GitHub `openai/codex` releases를 메뉴바 팝오버에서 보여줍니다.
+
+Unofficial companion app. Not affiliated with OpenAI.
 
 ## 주요 기능
 
@@ -12,6 +18,8 @@ macOS 14+용 비공식 Codex 업데이트 메뉴바 앱입니다. Codex 앱 실�
 - OpenAI Codex changelog 항목 수집 및 앱/CLI/IDE/GitHub/모델/플러그인/보안 영역 분류
 - 릴리즈 카드: 버전, 날짜, 제목, 규칙 기반 한글 요약, 중요도, 원문 링크
 - 상세보기 창: 풀어쓴 한글 설명, 사용자 영향, 주의할 점, 원문 릴리즈 노트
+- 긴 GitHub release note를 `New Features`, `Bug Fixes`, `Documentation`, `Chores`, `Changelog` 섹션별로 파싱
+- PR 번호, 작성자, 원문 근거 보존
 - 로컬 JSON 캐시 저장 및 재실행 후 유지
 - 읽음/읽지 않음 처리
 - 새 릴리즈 알림 토글
@@ -106,15 +114,21 @@ swift test
 
 현재 베타 릴리즈:
 
-- `v0.1.0-beta.1`
+- `v0.1.0-beta.2`
 - 배포 파일: `CodexUpdateCompanion.dmg`
-- SHA-256: `e4a1ae5a8683f9e978d1b5620f7a7f889fc75e9feb5895c3a17ebc3c22deab13`
+- SHA-256: `f01a5b3df44506c11e90095476ec599757adbf6ce4a4ee7a07428c33a6b73a82`
 - Apple notarization: Accepted
 - Stapling: 완료
 
+## Why This Exists
+
+Codex updates move fast. Some releases include dozens of changes across CLI, TUI, MCP, OAuth, tool schemas, packaging, remote sessions, and permission behavior.
+
+Codex Update Companion turns those long release notes into a readable, source-backed explanation from your macOS menu bar.
+
 ## 직접 배포 체크리스트
 
-초기 베타 릴리즈 노트 초안은 `docs/releases/v0.1.0-beta.1.md`에 있습니다.
+초기 베타 릴리즈 노트는 `docs/releases/`에 있습니다.
 
 1. Apple Developer Program 계정 준비
 2. Developer ID Application 인증서로 서명
