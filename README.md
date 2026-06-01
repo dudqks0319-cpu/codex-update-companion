@@ -32,6 +32,18 @@ Unofficial companion app. Not affiliated with OpenAI.
 - Error and empty states instead of crashes when the network fails
 - Localized UI resources for English, Korean, Japanese, and Simplified Chinese
 
+## Localization
+
+Codex Update Companion supports English, Korean, Japanese, and Simplified Chinese. The app follows the user's macOS language settings.
+
+| English | Korean |
+|---|---|
+| ![English localization screenshot](docs/assets/localization/codex-update-companion-en.png) | ![Korean localization screenshot](docs/assets/localization/codex-update-companion-ko.png) |
+
+| Japanese | Simplified Chinese |
+|---|---|
+| ![Japanese localization screenshot](docs/assets/localization/codex-update-companion-ja.png) | ![Simplified Chinese localization screenshot](docs/assets/localization/codex-update-companion-zh-Hans.png) |
+
 ## Build
 
 Terminal:

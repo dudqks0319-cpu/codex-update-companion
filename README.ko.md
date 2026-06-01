@@ -29,6 +29,18 @@ Unofficial companion app. Not affiliated with OpenAI.
 - 네트워크 실패 시 크래시 없이 에러/빈 상태 표시
 - 영어, 한국어, 일본어, 중국어 간체 UI 리소스 지원
 
+## 다국어 지원
+
+Codex Update Companion은 영어, 한국어, 일본어, 중국어 간체를 지원합니다. 앱은 사용자의 macOS 언어 설정을 따릅니다.
+
+| English | 한국어 |
+|---|---|
+| ![English localization screenshot](docs/assets/localization/codex-update-companion-en.png) | ![Korean localization screenshot](docs/assets/localization/codex-update-companion-ko.png) |
+
+| 日本語 | 简体中文 |
+|---|---|
+| ![Japanese localization screenshot](docs/assets/localization/codex-update-companion-ja.png) | ![Simplified Chinese localization screenshot](docs/assets/localization/codex-update-companion-zh-Hans.png) |
+
 ## 빌드
 
 터미널:
