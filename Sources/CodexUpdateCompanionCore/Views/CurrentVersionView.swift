@@ -4,9 +4,96 @@ import SwiftUI
 struct CurrentVersionView: View {
     @ObservedObject var store: ReleaseStore
     var compact = false
+    var openReleaseDetails: ((ReleaseItem) -> Void)?
     @State private var copiedUpdateCommand = false
 
     var body: some View {
+        if compact {
+            compactBody
+        } else {
+            detailedBody
+        }
+    }
+
+    private var compactBody: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Label(L10n.t("version.simpleTitle"), systemImage: "checklist")
+                    .font(.caption.weight(.semibold))
+
+                Spacer()
+
+                if store.isCheckingVersions {
+                    ProgressView()
+                        .controlSize(.small)
+                        .scaleEffect(0.75)
+                }
+
+                Button {
+                    Task { await store.refreshCurrentVersions() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .buttonStyle(.borderless)
+                .disabled(store.isCheckingVersions)
+                .help(L10n.t("version.refreshHelp"))
+            }
+
+            VersionStatusRow(
+                icon: "macwindow",
+                title: L10n.t("version.simple.macApp"),
+                status: macAppSimpleStatus.title,
+                detail: macAppSimpleStatus.detail,
+                tone: macAppSimpleStatus.tone,
+                actionHint: latestMacAppDetailsRelease == nil ? nil : L10n.t("version.simple.openMacDetails"),
+                action: latestMacAppDetailsRelease == nil ? nil : openLatestMacAppDetails
+            )
+
+            VersionStatusRow(
+                icon: "terminal",
+                title: L10n.t("version.simple.cli"),
+                status: cliSimpleStatus.title,
+                detail: cliSimpleStatus.detail,
+                tone: cliSimpleStatus.tone
+            )
+
+            if shouldShowMacAppUpdateActions || shouldShowCLIUpdateActions {
+                HStack(spacing: 10) {
+                    if shouldShowMacAppUpdateActions {
+                        Button {
+                            openMacAppUpdate()
+                        } label: {
+                            Label(L10n.t("version.updateMacApp"), systemImage: "arrow.down.circle")
+                        }
+                    }
+
+                    if shouldShowCLIUpdateActions {
+                        Button {
+                            copyCLIUpdateCommand()
+                        } label: {
+                            Label(
+                                copiedUpdateCommand ? L10n.t("version.simple.commandCopied") : L10n.t("version.copyUpdateCommand"),
+                                systemImage: copiedUpdateCommand ? "checkmark" : "doc.on.doc"
+                            )
+                        }
+                    }
+                }
+                .buttonStyle(.borderless)
+                .font(.caption)
+            }
+
+            if let checkedAt = store.currentInstallation?.checkedAt {
+                Text(L10n.t("version.checkedAt", ReleaseFormatters.dateTime.string(from: checkedAt)))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private var detailedBody: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             HStack(spacing: 8) {
                 Label(L10n.t("version.title"), systemImage: "macwindow")
@@ -41,15 +128,19 @@ struct CurrentVersionView: View {
 
             VersionLine(
                 title: L10n.t("version.relatedRelease"),
-                value: store.latestMacAppRelatedRelease?.version ?? L10n.t("state.checking"),
+                value: latestMacAppDetailsRelease?.version ?? L10n.t("state.checking"),
                 path: nil,
                 icon: "tag",
                 note: macRelatedReleaseNote
             )
 
-            if let release = store.latestMacAppRelatedRelease {
+            if let release = latestMacAppDetailsRelease {
                 Button {
-                    store.open(release.url)
+                    if let openReleaseDetails {
+                        openReleaseDetails(release)
+                    } else {
+                        store.open(release.url)
+                    }
                 } label: {
                     Label(L10n.t("version.viewMacRelatedRelease"), systemImage: "doc.text.magnifyingglass")
                 }
@@ -123,6 +214,87 @@ struct CurrentVersionView: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
     }
 
+    private var macAppSimpleStatus: (title: String, detail: String, tone: VersionNoteTone) {
+        guard let snapshot = store.currentInstallation else {
+            return (L10n.t("version.simple.checking"), L10n.t("version.macChecking"), .secondary)
+        }
+
+        if snapshot.appUpdateCheckFailed {
+            return (L10n.t("version.simple.needsCheck"), L10n.t("version.macCheckFailed"), .warning)
+        }
+
+        switch snapshot.appUpdateState {
+        case .updateAvailable:
+            return (
+                L10n.t("version.simple.updateAvailable"),
+                L10n.t("version.simple.latestVersion", snapshot.appLatestDisplayVersion),
+                .warning
+            )
+        case .upToDate:
+            return (
+                L10n.t("version.simple.current"),
+                L10n.t("version.simple.currentVersion", snapshot.appDisplayVersion),
+                .success
+            )
+        case .newerThanFeed:
+            return (
+                L10n.t("version.simple.current"),
+                L10n.t("version.simple.currentVersion", snapshot.appDisplayVersion),
+                .success
+            )
+        case .unknown:
+            return (L10n.t("version.simple.needsCheck"), L10n.t("version.macUnknown"), .secondary)
+        }
+    }
+
+    private var cliSimpleStatus: (title: String, detail: String, tone: VersionNoteTone) {
+        guard let snapshot = store.currentInstallation else {
+            return (L10n.t("version.simple.checking"), L10n.t("version.cliChecking"), .secondary)
+        }
+        guard let currentVersion = snapshot.cliVersion else {
+            return (L10n.t("version.simple.needsCheck"), L10n.t("version.cliChecking"), .secondary)
+        }
+        guard let latestRelease = store.latestCLIRelease ?? store.latestGitHubRelease else {
+            return (L10n.t("version.simple.checking"), L10n.t("version.cliWaitingForGitHub"), .secondary)
+        }
+        guard let latestVersion = CodexVersionParser.semanticVersion(from: latestRelease.version) else {
+            return (
+                L10n.t("version.simple.needsCheck"),
+                L10n.t("version.cliCannotParseLatest", latestRelease.version),
+                .secondary
+            )
+        }
+
+        switch CodexVersionParser.compareSemanticVersions(currentVersion, latestRelease.version) {
+        case .orderedAscending:
+            return (
+                L10n.t("version.simple.updateAvailable"),
+                L10n.t("version.simple.latestVersion", latestVersion),
+                .warning
+            )
+        case .orderedSame:
+            return (
+                L10n.t("version.simple.current"),
+                L10n.t("version.simple.currentVersion", snapshot.cliDisplayVersion),
+                .success
+            )
+        case .orderedDescending:
+            return (
+                L10n.t("version.simple.current"),
+                L10n.t("version.simple.currentVersion", snapshot.cliDisplayVersion),
+                .success
+            )
+        case nil:
+            return (L10n.t("version.simple.needsCheck"), L10n.t("version.cliCannotCompare"), .secondary)
+        @unknown default:
+            return (L10n.t("version.simple.needsCheck"), L10n.t("state.unavailable"), .secondary)
+        }
+    }
+
+    private var latestMacAppDetailsRelease: ReleaseItem? {
+        store.latestMacAppUpdateDetailsRelease
+    }
+
     private var macAppNote: String? {
         guard let snapshot = store.currentInstallation else {
             return L10n.t("version.macChecking")
@@ -145,7 +317,7 @@ struct CurrentVersionView: View {
     }
 
     private var macRelatedReleaseNote: String? {
-        guard let release = store.latestMacAppRelatedRelease else {
+        guard let release = latestMacAppDetailsRelease else {
             return L10n.t("version.macRelatedWaiting")
         }
 
@@ -234,6 +406,18 @@ struct CurrentVersionView: View {
         store.open(url)
     }
 
+    private func openLatestMacAppDetails() {
+        guard let release = latestMacAppDetailsRelease else {
+            return
+        }
+
+        if let openReleaseDetails {
+            openReleaseDetails(release)
+        } else {
+            store.open(release.url)
+        }
+    }
+
     private func openCodexApp() {
         guard let appPath = store.currentInstallation?.appPath else {
             return
@@ -264,6 +448,82 @@ private enum VersionNoteTone {
     case secondary
     case success
     case warning
+}
+
+private struct VersionStatusRow: View {
+    let icon: String
+    let title: String
+    let status: String
+    let detail: String
+    let tone: VersionNoteTone
+    var actionHint: String? = nil
+    var action: (() -> Void)? = nil
+
+    var body: some View {
+        if let action {
+            Button(action: action) {
+                rowContent
+            }
+            .buttonStyle(.plain)
+            .contentShape(Rectangle())
+            .help(actionHint ?? title)
+        } else {
+            rowContent
+        }
+    }
+
+    private var rowContent: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: icon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 18, height: 18)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(title)
+                        .font(.callout.weight(.semibold))
+
+                    Text(status)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(statusColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(statusColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
+                }
+
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let actionHint {
+                    Label(actionHint, systemImage: "doc.text.magnifyingglass")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.blue)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            if action != nil {
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    private var statusColor: Color {
+        switch tone {
+        case .secondary:
+            .secondary
+        case .success:
+            .green
+        case .warning:
+            .orange
+        }
+    }
 }
 
 private struct VersionLine: View {

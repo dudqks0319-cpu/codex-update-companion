@@ -136,6 +136,169 @@ final class ReleaseClassifierTests: XCTestCase {
         XCTAssertTrue(digest.bugFixChanges.contains { $0.evidence.contains("Windows TUI") })
     }
 
+    func testShortVersionOnlyReleaseDoesNotInventGenericImprovement() throws {
+        let item = ReleaseItem(
+            id: "github_release:141",
+            source: .githubRelease,
+            version: "rust-v0.141.0-alpha.3",
+            title: "0.141.0-alpha.3",
+            publishedAt: Date(timeIntervalSince1970: 10),
+            url: URL(string: "https://github.com/openai/codex/releases/tag/rust-v0.141.0-alpha.3")!,
+            rawBody: """
+            0.141.0-alpha.3
+
+            Release 0.141.0-alpha.3
+            """,
+            koreanSummary: "요약",
+            categories: [.codexCLI],
+            impactLevel: .low
+        )
+
+        let digest = FriendlyReleaseDigestBuilder.digest(for: item)
+        let firstChange = try XCTUnwrap(digest.changes.first)
+
+        XCTAssertTrue(firstChange.plainDetail.contains(L10n.t("change.sparseRelease.detail")))
+        XCTAssertFalse(firstChange.plainDetail.contains("원문 항목: Release 0.141.0-alpha.3"))
+        XCTAssertEqual(firstChange.howToUse, [
+            L10n.t("change.sparseRelease.use1"),
+            L10n.t("change.sparseRelease.use2"),
+            L10n.t("change.sparseRelease.use3")
+        ])
+    }
+
+    func testOfficialChangelogStyleDigestExplainsFeaturesAndBugFixes() {
+        let item = ReleaseItem(
+            id: "openai_changelog:codex-app-update",
+            source: .openAIChangelog,
+            version: "OpenAI Changelog",
+            title: "Codex app update",
+            publishedAt: Date(timeIntervalSince1970: 10),
+            url: URL(string: "https://developers.openai.com/codex/changelog")!,
+            rawBody: Self.officialChangelogBody,
+            koreanSummary: "요약",
+            categories: [.codexApp, .newFeature, .bugFix],
+            impactLevel: .medium
+        )
+
+        let digest = FriendlyReleaseDigestBuilder.digest(for: item)
+        let preview = digest.previewChanges(limit: 4)
+
+        XCTAssertEqual(
+            digest.sections.map(\.title),
+            [
+                L10n.t("section.newFeatures"),
+                L10n.t("section.bugFixes")
+            ]
+        )
+        XCTAssertTrue(digest.changes.contains { $0.evidence.contains("Developer Mode") && $0.kind == .newFeature })
+        XCTAssertTrue(digest.bugFixChanges.contains { $0.evidence.contains("download handling") })
+        XCTAssertTrue(digest.bugFixChanges.contains { $0.evidence.contains("scheduled automations") })
+        XCTAssertEqual(preview.count, 4)
+        XCTAssertTrue(preview.contains { $0.kind == .newFeature })
+        XCTAssertTrue(preview.contains { $0.kind == .bugFix })
+    }
+
+    func testBuiltInChatGPTiOSReleaseNoteStaysCleanAndSectioned() throws {
+        let item = BuiltInReleaseNotes.chatGPTiOS160
+        let digest = FriendlyReleaseDigestBuilder.digest(for: item)
+        let sectionTitles = digest.sections.map(\.rawTitle)
+        let changes = digest.changes
+
+        XCTAssertEqual(item.title, "ChatGPT for iOS 1.2026.160")
+        XCTAssertTrue(item.categories.contains(.mobileApp))
+        XCTAssertEqual(sectionTitles, ["새 기능", "개선 및 버그 수정", "수정된 문제"])
+        XCTAssertTrue(changes.contains { $0.areaTitle == "파일/워크스페이스" && $0.kind == .newFeature })
+        XCTAssertTrue(changes.contains { $0.evidence.contains("MCP 승인") && $0.kind == .permissionChange })
+        XCTAssertTrue(changes.contains { $0.evidence.contains("LaTeX") && $0.kind == .newFeature })
+        XCTAssertTrue(digest.bugFixChanges.contains { $0.evidence.contains("스와이프 액션") })
+
+        let firstChange = try XCTUnwrap(changes.first)
+        XCTAssertFalse(firstChange.plainDetail.contains("원문 항목"))
+        XCTAssertTrue(firstChange.primaryHowToUse.contains("워크스페이스 파일 브라우저"))
+    }
+
+    func testBuiltInCodexMacReleaseNoteStaysSectionedAndSpecific() throws {
+        let item = BuiltInReleaseNotes.codexMac2616
+        let digest = FriendlyReleaseDigestBuilder.digest(for: item)
+        let sectionTitles = digest.sections.map(\.rawTitle)
+        let changes = digest.changes
+
+        XCTAssertEqual(item.title, "Codex app 26.616")
+        XCTAssertTrue(item.categories.contains(.codexApp))
+        XCTAssertEqual(item.publishedAt, Date(timeIntervalSince1970: 1_781_740_800))
+        XCTAssertEqual(sectionTitles, ["새 기능", "개선 및 버그 수정"])
+        XCTAssertTrue(changes.contains { change in
+            change.evidence.contains("Record & Replay") &&
+                change.userBenefitTitle.contains("재사용 가능한 skill")
+        })
+        XCTAssertTrue(changes.contains { change in
+            change.evidence.contains("자동화 실행 기록") &&
+                change.userBenefitTitle.contains("자동화 기록")
+        })
+        XCTAssertTrue(changes.contains { change in
+            change.evidence.contains("SSH") &&
+                change.userBenefitTitle.contains("SSH")
+        })
+
+        let firstChange = try XCTUnwrap(changes.first)
+        XCTAssertFalse(firstChange.plainDetail.contains("원문 항목"))
+        XCTAssertFalse(firstChange.whyItMatters.isEmpty)
+    }
+
+    func testUsageViewsAreExplainedAsUserBenefitNotPermissionChange() throws {
+        let item = ReleaseItem(
+            id: "openai_changelog:usage",
+            source: .openAIChangelog,
+            version: "OpenAI Changelog",
+            title: "Codex app update",
+            publishedAt: Date(timeIntervalSince1970: 10),
+            url: URL(string: "https://developers.openai.com/codex/changelog")!,
+            rawBody: "Added `/usage` views for daily, weekly, and cumulative account token activity.",
+            koreanSummary: "요약",
+            categories: [.codexApp, .newFeature],
+            impactLevel: .medium
+        )
+
+        let change = try XCTUnwrap(FriendlyReleaseDigestBuilder.digest(for: item).changes.first)
+
+        XCTAssertEqual(change.kind, .newFeature)
+        XCTAssertEqual(change.userBenefitTitle, L10n.t("benefit.usageViews"))
+        XCTAssertTrue(change.plainDetail.contains("사용량"))
+        XCTAssertTrue(change.whyItMatters.contains("사용량"))
+        XCTAssertTrue(change.primaryHowToUse.contains("/usage"))
+    }
+
+    func testImportAndMentionMenuUsePlainUserBenefitCopy() {
+        let item = ReleaseItem(
+            id: "openai_changelog:import-mentions",
+            source: .openAIChangelog,
+            version: "OpenAI Changelog",
+            title: "Codex app update",
+            publishedAt: Date(timeIntervalSince1970: 10),
+            url: URL(string: "https://developers.openai.com/codex/changelog")!,
+            rawBody: """
+            Added `/import` for selectively importing setup, project configuration, and recent chats from Claude Code.
+            Typing `@` now opens the unified mentions menu for files, plugins, and skills by default.
+            """,
+            koreanSummary: "요약",
+            categories: [.codexApp, .newFeature],
+            impactLevel: .medium
+        )
+
+        let changes = FriendlyReleaseDigestBuilder.digest(for: item).changes
+
+        XCTAssertTrue(changes.contains { change in
+            change.kind == .newFeature &&
+                change.userBenefitTitle == L10n.t("benefit.import") &&
+                change.primaryHowToUse.contains("/import")
+        })
+        XCTAssertTrue(changes.contains { change in
+            change.kind == .newFeature &&
+                change.userBenefitTitle == L10n.t("benefit.mentions") &&
+                change.primaryHowToUse.contains("@")
+        })
+    }
+
     private static let largeReleaseBody = """
     ## New Features
     - Added search across local conversation history, including case-insensitive content matches with result previews. (#23519, #23921)
@@ -229,5 +392,18 @@ final class ReleaseClassifierTests: XCTestCase {
     - #24157 [codex] Remove external client session reset plumbing @pakrym-oai
     - #24114 Display workspace usage limit error copy from response header @dhruvgupta-oai
     - #24165 release: build macOS x64 zsh artifact @bolinfest
+    """
+
+    private static let officialChangelogBody = """
+    ## New features
+    - Browser use now supports Developer Mode so Codex can inspect performance, network, and console signals.
+    - The Codex app now supports /init from the input box.
+    - Plus and Pro users can buy more rate-limit resets.
+
+    ## Performance improvements and bug fixes
+    - Improved Browser use performance and download handling.
+    - Fixed scheduled automations not respecting the selected approval mode.
+    - Fixed goal timer overlap in narrow windows.
+    - Reduced unread notifications when an active goal keeps running.
     """
 }

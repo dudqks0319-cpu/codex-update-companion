@@ -5,10 +5,13 @@ public enum ReleaseClassifier {
         let haystack = text.lowercased()
         var categories = Set<Category>()
 
-        if containsAny(haystack, ["desktop", "mac app", "macos", "app-server", "codex app", "app server"]) {
+        if containsAny(haystack, ["desktop", "mac app", "macos", "app-server", "codex app", "app server", "browser use", "computer use", "dock icon", "unread chat", "developer mode"]) {
             categories.insert(.codexApp)
         }
-        if containsAny(haystack, ["cli", "tui", "npm", "cargo", "terminal", "command line", "profile"]) {
+        if containsAny(haystack, ["ios", "iphone", "mobile", "chatgpt for ios", "모바일", "아이폰"]) {
+            categories.insert(.mobileApp)
+        }
+        if containsAny(haystack, ["cli", "tui", "npm", "cargo", "terminal", "command line", "profile", "slash command", "/init", "/goal"]) {
             categories.insert(.codexCLI)
         }
         if containsAny(haystack, ["ide", "vscode", "jetbrains", "extension"]) {
@@ -17,19 +20,19 @@ public enum ReleaseClassifier {
         if containsAny(haystack, ["github review", "pull request", "code review", "review"]) {
             categories.insert(.githubReview)
         }
-        if containsAny(haystack, ["sandbox", "seatbelt", "network proxy", "read-only", "permission profile"]) {
+        if containsAny(haystack, ["sandbox", "seatbelt", "network proxy", "read-only", "permission profile", "approval mode", "approval feedback"]) {
             categories.insert(.sandbox)
         }
-        if containsAny(haystack, ["permission", "auth", "oauth", "login", "access token", "least privilege"]) {
+        if containsAny(haystack, ["permission", "auth", "oauth", "login", "access token", "least privilege", "mfa"]) {
             categories.insert(.permission)
         }
         if containsAny(haystack, ["security", "cve", "vulnerability", "patched", "exploit", "secret"]) {
             categories.insert(.security)
         }
-        if containsAny(haystack, ["fix", "bug", "crash", "regression", "flake", "retry", "reconnect"]) {
+        if containsAny(haystack, ["fix", "fixed", "bug", "crash", "regression", "flake", "retry", "reconnect", "recovery", "diagnostics", "reliability", "reduced", "restoration"]) {
             categories.insert(.bugFix)
         }
-        if containsAny(haystack, ["feat", "feature", "added", "new ", "support ", "introduce"]) {
+        if containsAny(haystack, ["feat", "feature", "added", "new ", "support ", "introduce", "developer mode", "rate-limit", "referral", "customizable", "unread chats"]) {
             categories.insert(.newFeature)
         }
         if containsAny(haystack, ["breaking", "migration", "removed", "deprecated", "reject", "no longer"]) {
@@ -147,6 +150,129 @@ public struct FriendlyReleaseDigest: Equatable {
     public var bugFixChanges: [FriendlyChange] {
         changes.filter { $0.kind == .bugFix }
     }
+
+    public func previewChanges(limit: Int) -> [FriendlyChange] {
+        guard limit > 0 else {
+            return []
+        }
+
+        var selected: [FriendlyChange] = []
+        var selectedIDs = Set<String>()
+
+        for section in sections {
+            guard let firstChange = section.changes.first else {
+                continue
+            }
+            selected.append(firstChange)
+            selectedIDs.insert(firstChange.id)
+            if selected.count == limit {
+                return selected
+            }
+        }
+
+        for change in changes where !selectedIDs.contains(change.id) {
+            selected.append(change)
+            if selected.count == limit {
+                break
+            }
+        }
+
+        return selected
+    }
+}
+
+public extension FriendlyChange {
+    var userBenefitTitle: String {
+        let lower = evidence.lowercased()
+
+        if plainDetail == L10n.t("change.sparseRelease.detail") {
+            return L10n.t("benefit.sparse")
+        }
+        if lower.contains("record & replay") || lower.contains("시연한 작업") {
+            return "시연한 작업을 재사용 가능한 skill로 만들 수 있어요"
+        }
+        if lower.contains("자동화 실행 기록") || (lower.contains("automation") && lower.contains("bulk")) {
+            return "자동화 기록을 한 번에 정리할 수 있어요"
+        }
+        if lower.contains("ssh") && (lower.contains("deep link") || lower.contains("연결 관리")) {
+            return "SSH 연결 관리 화면으로 바로 이동할 수 있어요"
+        }
+        if lower.contains("browser use") && (lower.contains("탭 라우팅") || lower.contains("visible-tab")) {
+            return "Browser Use 세션 이동이 더 안정적이에요"
+        }
+        if lower.contains("워크스페이스 파일") || lower.contains("file browser") {
+            return "워크스페이스 파일을 바로 확인할 수 있어요"
+        }
+        if lower.contains("디렉터리 선택기") || lower.contains("directory picker") {
+            return "스레드 시작 폴더를 직접 고를 수 있어요"
+        }
+        if lower.contains("diff") && (lower.contains("펼치") || lower.contains("접기") || lower.contains("expand")) {
+            return "Diff 리뷰를 한 번에 정리할 수 있어요"
+        }
+        if lower.contains("mcp") && (lower.contains("승인") || lower.contains("approval")) {
+            return "MCP 승인 범위를 더 세밀하게 고를 수 있어요"
+        }
+        if lower.contains("latex") {
+            return "수식과 기술 문서가 더 읽기 쉬워져요"
+        }
+        if lower.contains("실행 상태") || lower.contains("서브에이전트 상태") {
+            return "작업 상태를 더 빨리 구분할 수 있어요"
+        }
+        if lower.contains("페어링") || lower.contains("온보딩") {
+            return "기기 연결 흐름이 덜 헷갈려요"
+        }
+        if lower.contains("작업 복구") || lower.contains("재연결") {
+            return "끊긴 작업을 더 안정적으로 이어갈 수 있어요"
+        }
+        if lower.contains("프로필") || lower.contains("설정 화면") {
+            return "프로필과 설정 화면이 더 정돈돼요"
+        }
+        if lower.contains("메시지") || lower.contains("transcript") {
+            return "대화 화면을 더 편하게 읽을 수 있어요"
+        }
+        if lower.contains("/usage") || lower.contains("usage views") || lower.contains("token activity") {
+            return L10n.t("benefit.usageViews")
+        }
+        if lower.contains("goal") || lower.contains("/goal") {
+            return L10n.t("benefit.goal")
+        }
+        if lower.contains("/import") || lower.contains("selectively importing") || lower.contains("claude code") {
+            return L10n.t("benefit.import")
+        }
+        if lower.contains("unified mentions menu") || lower.contains("typing `@`") || lower.contains("typing @") {
+            return L10n.t("benefit.mentions")
+        }
+        if lower.contains("developer mode") || lower.contains("browser use") {
+            return L10n.t("benefit.browserUse")
+        }
+        if lower.contains("search across local conversation history") {
+            return L10n.t("benefit.localSearch")
+        }
+        if lower.contains("scheduled automations") || lower.contains("approval mode") {
+            return L10n.t("benefit.automationApproval")
+        }
+
+        switch kind {
+        case .securityFix:
+            return L10n.t("benefit.security")
+        case .permissionChange:
+            return L10n.t("benefit.permission")
+        case .sandboxChange:
+            return L10n.t("benefit.sandbox")
+        case .bugFix:
+            return L10n.t("benefit.bugFix")
+        case .newFeature:
+            return L10n.t("benefit.newFeature")
+        case .breakingChange:
+            return L10n.t("benefit.breaking")
+        case .general:
+            return L10n.t("benefit.general")
+        }
+    }
+
+    var primaryHowToUse: String {
+        howToUse.first ?? L10n.t("release.actionFallback")
+    }
 }
 
 public enum FriendlyReleaseDigestBuilder {
@@ -174,6 +300,7 @@ public enum FriendlyReleaseDigestBuilder {
                     version: version,
                     sectionIndex: sectionIndex,
                     lineIndex: lineIndex,
+                    sectionTitle: section.title,
                     line: line,
                     categories: categories
                 )
@@ -209,10 +336,11 @@ public enum FriendlyReleaseDigestBuilder {
         version: String,
         sectionIndex: Int,
         lineIndex: Int,
+        sectionTitle: String,
         line: String,
         categories: [Category]
     ) -> FriendlyChange {
-        let kind = kind(for: line, categories: categories)
+        let kind = kind(for: line, sectionTitle: sectionTitle, categories: categories)
         let area = areaTitle(for: line, categories: categories)
 
         return FriendlyChange(
@@ -267,26 +395,33 @@ public enum FriendlyReleaseDigestBuilder {
         return Array(merged.prefix(limit))
     }
 
-    private static func kind(for line: String, categories: [Category]) -> FriendlyChangeKind {
+    private static func kind(for line: String, sectionTitle: String, categories: [Category]) -> FriendlyChangeKind {
         let lower = line.lowercased()
+        let section = sectionTitle.lowercased()
 
-        if containsAny(lower, ["security", "cve", "vulnerability", "exploit", "credential", "secret"]) {
+        if containsAny(lower, ["/usage", "usage views", "token activity", "/import", "selectively importing", "claude code", "unified mentions menu", "typing `@`", "typing @"]) {
+            return .newFeature
+        }
+        if containsAny(lower, ["security", "cve", "vulnerability", "exploit", "credential", "secret", "보안", "취약", "민감정보"]) {
             return .securityFix
         }
-        if containsAny(lower, ["permission", "auth", "oauth", "login", "token", "access"]) {
+        if containsAny(lower, ["permission", "auth", "oauth", "login", "token", "access", "승인", "권한", "로그인"]) {
             return .permissionChange
         }
         if containsAny(lower, ["sandbox", "seatbelt", "read-only", "network proxy", "managed network proxy"]) {
             return .sandboxChange
         }
-        if containsAny(lower, ["fix", "fixed", "bug", "crash", "regression", "reconnect", "retry", "incorrect", "case-insensitive"]) {
+        if containsAny(lower, ["fix", "fixed", "bug", "crash", "regression", "reconnect", "retry", "incorrect", "case-insensitive", "overlap", "reduced", "restoration", "recovery", "diagnostics", "reliability", "faster", "stable", "flaky", "수정", "문제", "오류", "멈추", "중복", "개선됨", "좋아짐", "안정", "복구", "재연결"]) {
             return .bugFix
         }
         if containsAny(lower, ["breaking", "removed", "deprecated", "migration", "no longer"]) {
             return .breakingChange
         }
-        if containsAny(lower, ["add", "added", "new", "support", "search", "preview", "introduce", "goal", "improved", "made", "let"]) {
+        if containsAny(lower, ["add", "added", "new", "support", "search", "preview", "introduce", "goal", "developer mode", "customizable", "unread chats", "rate-limit", "/init", "let", "추가", "새 기능", "지원", "선택기", "브라우저", "렌더링"]) || containsAny(section, ["새 기능"]) {
             return .newFeature
+        }
+        if containsAny(section, ["bug", "fix", "performance", "improvement", "개선", "수정", "버그"]) || containsAny(lower, ["improved", "made"]) {
+            return .bugFix
         }
 
         return fallbackKind(categories: categories, impact: .low)
@@ -317,13 +452,40 @@ public enum FriendlyReleaseDigestBuilder {
     private static func areaTitle(for line: String, categories: [Category]) -> String {
         let lower = line.lowercased()
 
-        if containsAny(lower, ["goal", "/goal", "objective", "acceptance criteria"]) {
+        if containsAny(lower, ["goal", "/goal", "objective", "acceptance criteria", "goal timer", "active goal"]) {
             return "Goal"
         }
-        if containsAny(lower, ["cli", "tui", "terminal", "command line", "npm", "profile", "powershell", "curl", "cargo", "just test"]) {
+        if containsAny(lower, ["워크스페이스 파일", "디렉터리 선택기", "workspace", "file browser", "directory picker"]) {
+            return "파일/워크스페이스"
+        }
+        if containsAny(lower, ["diff", "리뷰"]) {
+            return "Diff 리뷰"
+        }
+        if containsAny(lower, ["latex", "수식", "기술 문서"]) {
+            return "수식/문서"
+        }
+        if containsAny(lower, ["실행 상태", "대기 중인 프롬프트", "사이드 채팅", "서브에이전트 상태"]) {
+            return "상태 표시"
+        }
+        if containsAny(lower, ["페어링", "온보딩", "수동 페어링"]) {
+            return "페어링"
+        }
+        if containsAny(lower, ["작업 복구", "재연결", "호스트별 새로고침", "스레드 성능"]) {
+            return "복구/연결"
+        }
+        if containsAny(lower, ["프로필", "설정 화면", "활동 기록"]) {
+            return "프로필/설정"
+        }
+        if containsAny(lower, ["메시지", "transcript", "rate limit"]) {
+            return "메시지"
+        }
+        if containsAny(lower, ["ios", "iphone", "mobile", "모바일"]) {
+            return "모바일 앱"
+        }
+        if containsAny(lower, ["cli", "tui", "terminal", "command line", "npm", "profile", "powershell", "curl", "cargo", "just test", "/init", "slash command"]) {
             return "CLI"
         }
-        if containsAny(lower, ["desktop", "mac app", "macos", "app-server", "app server", "local conversation", "conversation history", "result preview"]) {
+        if containsAny(lower, ["desktop", "mac app", "macos", "app-server", "app server", "local conversation", "conversation history", "result preview", "browser use", "developer mode", "dock icon", "computer use", "unread chat", "command menu", "background agent", "sidebar", "codex mobile"]) {
             return L10n.t("area.macApp")
         }
         if containsAny(lower, ["ide", "vscode", "jetbrains", "extension"]) {
@@ -332,7 +494,7 @@ public enum FriendlyReleaseDigestBuilder {
         if containsAny(lower, ["github review", "pull request", "pr review", "code review"]) {
             return L10n.t("area.githubReview")
         }
-        if containsAny(lower, ["mcp", "connector", "tool schema", "hook", "extension", "subagent", "read-only", "readonlyhint"]) {
+        if containsAny(lower, ["mcp", "connector", "tool schema", "hook", "extension", "subagent", "read-only", "readonlyhint", "plugin", "skill"]) {
             return L10n.t("area.extensionsTools")
         }
         if containsAny(lower, ["packaging", "artifact", "dotslash", "release-build", "v8", "zsh"]) {
@@ -341,7 +503,7 @@ public enum FriendlyReleaseDigestBuilder {
         if containsAny(lower, ["trace", "analytics", "websocket", "compaction", "turnstarted"]) {
             return L10n.t("area.remoteAnalytics")
         }
-        if containsAny(lower, ["sandbox", "permission", "auth", "login"]) {
+        if containsAny(lower, ["sandbox", "permission", "auth", "login", "mfa", "approval"]) {
             return L10n.t("area.securityPermissions")
         }
 
@@ -354,6 +516,9 @@ public enum FriendlyReleaseDigestBuilder {
         }
         if categories.contains(.codexCLI) {
             return "CLI"
+        }
+        if categories.contains(.mobileApp) {
+            return "모바일 앱"
         }
         if categories.contains(.ide) {
             return "IDE"
@@ -370,10 +535,81 @@ public enum FriendlyReleaseDigestBuilder {
     private static func plainDetail(for line: String, kind: FriendlyChangeKind) -> String {
         let lower = line.lowercased()
 
+        if isSparseReleaseLine(line) {
+            return L10n.t("change.sparseRelease.detail")
+        }
+
         guard L10n.prefersKorean else {
             return L10n.t("plain.generic", kind.title, line)
         }
 
+        if containsKorean(line) {
+            return readableKoreanDetail(from: line)
+        }
+
+        if lower.contains("developer mode") {
+            return "Browser use에서 개발자 모드를 쓸 수 있게 했습니다. Codex가 성능, 네트워크, 콘솔 오류, 페이지 상태를 더 깊게 확인할 수 있습니다."
+        }
+        if lower.contains("/init") {
+            return "앱 입력창에서도 `/init`으로 프로젝트 지침 파일을 만들 수 있게 했습니다."
+        }
+        if lower.contains("rate-limit reset") || lower.contains("referral") {
+            return "Plus/Pro 사용자는 사용량 제한 초기화를 더 유연하게 관리할 수 있고, 일부 사용자는 초대 프로그램으로 추가 리셋이나 크레딧을 받을 수 있습니다."
+        }
+        if lower.contains("dock icon") {
+            return "macOS Dock 아이콘을 라이트/다크 Codex 스타일로 바꿀 수 있게 했습니다."
+        }
+        if lower.contains("unread chats") {
+            return "읽지 않은 채팅을 명령 메뉴에서 바로 찾고 최근 항목으로 이동하기 쉬워졌습니다."
+        }
+        if lower.contains("computer use") && lower.contains("enterprise") {
+            return "일부 Enterprise 환경에서 Computer Use 사용 범위와 앱별 접근 제어가 확대되었습니다."
+        }
+        if lower.contains("browser use") && lower.contains("2x faster") {
+            return "Browser use가 최대 2배까지 빨라지도록 CDP와 DOM 스냅샷 처리가 최적화되었습니다."
+        }
+        if lower.contains("activity summaries") || lower.contains("completed chats") {
+            return "명령, 브라우저, 통합, 소스 활동 요약이 더 이해하기 쉬워지고 완료된 채팅의 산출물 표시가 개선되었습니다."
+        }
+        if lower.contains("/usage") || lower.contains("usage views") || lower.contains("token activity") {
+            return "사용량을 하루별, 주별, 누적 기준으로 나눠 볼 수 있게 했습니다. 내가 Codex를 얼마나 쓰고 있는지 확인하기 쉬워졌습니다."
+        }
+        if lower.contains("/import") || lower.contains("selectively importing") || lower.contains("claude code") {
+            return "Claude Code에서 쓰던 설정, 프로젝트 구성, 최근 채팅을 필요한 것만 골라 Codex로 가져올 수 있게 했습니다."
+        }
+        if lower.contains("unified mentions menu") || lower.contains("typing `@`") || lower.contains("typing @") {
+            return "`@`를 입력하면 파일, 플러그인, 스킬을 한 메뉴에서 바로 찾을 수 있게 했습니다."
+        }
+        if lower.contains("usage-limit") || lower.contains("usage limit") || lower.contains("reset timing") {
+            return "사용량 제한 오류에 요금제, 워크스페이스, 리셋 시간 안내가 함께 표시되어 무엇을 조정해야 하는지 더 빨리 알 수 있습니다."
+        }
+        if lower.contains("approval feedback") || lower.contains("cmd") && lower.contains("enter") {
+            return "승인 피드백을 `Cmd`+`Enter` 또는 `Ctrl`+`Enter`로 빠르게 제출할 수 있게 했습니다."
+        }
+        if lower.contains("download handling") || lower.contains("developer mode recovery") {
+            return "Browser use 다운로드 처리와 Developer mode 복구/진단 흐름에서 생기던 문제를 줄였습니다."
+        }
+        if lower.contains("scheduled automations") {
+            return "예약 자동화가 선택한 승인 모드를 제대로 따르도록 수정했습니다."
+        }
+        if lower.contains("manual project ordering") || lower.contains("browser tab dragging") || lower.contains("thread mentions") {
+            return "프로젝트 정렬, 브라우저 탭 드래그, MCP 앱 크기, ChatGPT 스레드 멘션 클릭 같은 UI 오류를 수정했습니다."
+        }
+        if lower.contains("background agent") || lower.contains("qr pairing") || lower.contains("remote-control mfa") || lower.contains("updater prompts") {
+            return "백그라운드 에이전트 탭 복원, PR 메시지 생성, 모바일 QR 연결, 원격 제어 MFA, 업데이트 안내 같은 여러 안정성 문제를 고쳤습니다."
+        }
+        if lower.contains("goal timer overlap") {
+            return "좁은 화면에서 Goal 타이머가 다른 UI와 겹쳐 보이던 문제를 수정했습니다."
+        }
+        if lower.contains("active goal") && lower.contains("unread notifications") {
+            return "Goal이 계속 실행 중일 때 읽지 않은 알림이 과하게 늘어나는 문제를 줄였습니다."
+        }
+        if lower.contains("review diff ordering") {
+            return "리뷰 화면의 diff 순서가 파일 트리 순서와 더 일관되게 보이도록 수정했습니다."
+        }
+        if lower.contains("translucent backdrops") || lower.contains("windows 10") {
+            return "반투명 배경을 지원하지 않는 환경에서도 창 렌더링이 더 안정적으로 보이도록 개선했습니다."
+        }
         if lower.contains("search across local conversation history") {
             return "내 Mac에 있는 Codex 대화 기록을 검색하고 결과 미리보기를 볼 수 있게 했습니다."
         }
@@ -471,12 +707,76 @@ public enum FriendlyReleaseDigestBuilder {
     private static func whyItMatters(for line: String, kind: FriendlyChangeKind) -> String {
         let lower = line.lowercased()
 
+        if isSparseReleaseLine(line) {
+            return L10n.t("change.sparseRelease.why")
+        }
+
         guard L10n.prefersKorean else {
             return L10n.t("why.generic", kind.title)
         }
 
+        if lower.contains("record & replay") || lower.contains("시연한 작업") {
+            return "반복 작업을 한 번 보여준 뒤 skill로 저장할 수 있으면, 같은 워크플로우를 매번 다시 설명하지 않아도 됩니다."
+        }
+        if lower.contains("자동화 실행 기록") || (lower.contains("automation") && lower.contains("bulk")) {
+            return "자동화 기록이 쌓이면 필요한 실행만 찾기 어렵습니다. 일괄 읽음 처리와 보관은 기록 화면을 빠르게 정리하는 데 도움이 됩니다."
+        }
+        if lower.contains("ssh") && (lower.contains("deep link") || lower.contains("연결 관리")) {
+            return "원격 호스트를 자주 오가면 연결 관리 화면까지 이동하는 단계가 줄어드는 것이 작업 속도에 바로 영향을 줍니다."
+        }
+        if lower.contains("browser use") && (lower.contains("탭 라우팅") || lower.contains("visible-tab")) {
+            return "브라우저 세션이 로컬 초안에서 서버로 이동할 때 맥락이 유지되면, Codex가 보고 있던 탭과 주석을 잃을 가능성이 줄어듭니다."
+        }
+        if lower.contains("워크스페이스 파일") {
+            return "모바일에서도 파일 내용을 먼저 보고 경로를 바로 연결할 수 있으면, 프롬프트에 필요한 컨텍스트를 빼먹을 가능성이 줄어듭니다."
+        }
+        if lower.contains("디렉터리 선택기") {
+            return "새 스레드가 엉뚱한 폴더에서 시작되면 파일 탐색과 수정 범위가 헷갈립니다. 시작 위치를 직접 고르면 작업 범위가 더 분명해집니다."
+        }
+        if lower.contains("diff") {
+            return "변경 파일이 많을 때 전체 Diff를 빠르게 펼치거나 접을 수 있으면 리뷰 흐름이 끊기지 않습니다."
+        }
+        if lower.contains("mcp") && lower.contains("승인") {
+            return "MCP 작업은 외부 도구나 계정 권한과 연결될 수 있습니다. 허용 범위를 채팅 단위로 고를 수 있으면 안전하게 승인하기 쉽습니다."
+        }
+        if lower.contains("latex") {
+            return "수식이 깨져 보이면 계산식이나 기술 문서의 의미를 확인하기 어렵습니다. 렌더링이 좋아지면 답변 검토 시간이 줄어듭니다."
+        }
+        if lower.contains("실행 상태") {
+            return "여러 스레드, 사이드 채팅, 서브에이전트가 동시에 돌 때 현재 무엇이 실행 중인지 구분하는 것이 중요합니다."
+        }
+        if lower.contains("페어링") || lower.contains("온보딩") {
+            return "연결 단계의 오류 메시지가 모호하면 사용자는 다시 입력해야 하는지, 호스트를 바꿔야 하는지 판단하기 어렵습니다."
+        }
+        if lower.contains("작업 복구") || lower.contains("재연결") {
+            return "모바일 작업은 네트워크 전환이 잦기 때문에, 복구와 재연결이 안정적일수록 긴 작업을 이어가기 쉽습니다."
+        }
+        if lower.contains("프로필") || lower.contains("설정 화면") {
+            return "프로필 공유, 활동 기록, 설정은 자주 확인하는 관리 화면이므로 정돈될수록 찾는 시간이 줄어듭니다."
+        }
+        if lower.contains("메시지") || lower.contains("transcript") {
+            return "대화 화면이 정리되면 긴 답변, 제한 안내, 이전 메시지를 더 빨리 이해할 수 있습니다."
+        }
         if lower.contains("goal") || lower.contains("/goal") {
             return "긴 작업을 하다 보면 Codex가 무엇을 완료해야 하는지 흐려질 수 있습니다. Goal은 목표와 완료 기준을 고정해서 중간에 방향이 틀어지는 일을 줄여줍니다."
+        }
+        if lower.contains("developer mode") || lower.contains("browser use") {
+            return "웹앱을 고치거나 디버깅할 때 Codex가 화면만 보는 수준을 넘어 콘솔, 네트워크, 성능 단서를 함께 볼 수 있어 원인 파악이 빨라집니다."
+        }
+        if lower.contains("usage-limit") || lower.contains("rate-limit") {
+            return "사용량 제한 메시지가 모호하면 사용자는 기다려야 하는지, 요금제나 워크스페이스를 바꿔야 하는지 판단하기 어렵습니다."
+        }
+        if lower.contains("/usage") || lower.contains("usage views") || lower.contains("token activity") {
+            return "사용량을 눈으로 확인할 수 있으면 오늘 많이 썼는지, 이번 주에 얼마나 남았는지, 비용이나 제한을 걱정해야 하는지 판단하기 쉽습니다."
+        }
+        if lower.contains("/import") || lower.contains("selectively importing") || lower.contains("claude code") {
+            return "기존 도구에서 쓰던 설정을 다시 손으로 옮기지 않아도 되므로 새 환경으로 넘어갈 때 시간이 줄어듭니다."
+        }
+        if lower.contains("unified mentions menu") || lower.contains("typing `@`") || lower.contains("typing @") {
+            return "파일이나 스킬 이름을 정확히 기억하지 않아도 `@` 하나로 찾을 수 있어 작업 시작이 빨라집니다."
+        }
+        if lower.contains("scheduled automations") || lower.contains("approval mode") {
+            return "자동화가 승인 모드를 무시하면 원하지 않는 작업이 진행될 수 있으므로, 승인 흐름 일관성은 안전과 직결됩니다."
         }
         if lower.contains("search across local conversation history") {
             return "예전에 Codex와 나눈 대화나 작업 근거를 다시 찾기 쉬워져, 업데이트 내용이나 이전 결정사항을 빠르게 확인할 수 있습니다."
@@ -527,11 +827,131 @@ public enum FriendlyReleaseDigestBuilder {
     private static func howToUse(for line: String, kind: FriendlyChangeKind) -> [String] {
         let lower = line.lowercased()
 
+        if isSparseReleaseLine(line) {
+            return [
+                L10n.t("change.sparseRelease.use1"),
+                L10n.t("change.sparseRelease.use2"),
+                L10n.t("change.sparseRelease.use3")
+            ]
+        }
+
         guard L10n.prefersKorean else {
             return [
                 L10n.t("how.generic1"),
                 L10n.t("how.generic2"),
                 L10n.t("how.generic3")
+            ]
+        }
+
+        if lower.contains("record & replay") || lower.contains("시연한 작업") {
+            return [
+                "Codex Mac 앱에서 Record & Replay를 사용할 수 있는 계정/지역인지 확인합니다.",
+                "반복하려는 화면 작업을 한 번 시연한 뒤 skill로 저장합니다.",
+                "다음 작업부터 저장한 skill을 불러와 같은 흐름을 재사용합니다."
+            ]
+        }
+
+        if lower.contains("자동화 실행 기록") || (lower.contains("automation") && lower.contains("bulk")) {
+            return [
+                "자동화 실행 기록 화면을 엽니다.",
+                "처리할 실행 기록을 확인한 뒤 전체 읽음 처리나 보관 작업을 실행합니다.",
+                "남겨둘 실행과 보관할 실행이 구분되는지 확인합니다."
+            ]
+        }
+
+        if lower.contains("ssh") && (lower.contains("deep link") || lower.contains("연결 관리")) {
+            return [
+                "원격 작업이나 SSH 관련 링크를 엽니다.",
+                "Codex가 SSH 연결 관리 화면으로 바로 이동하는지 확인합니다.",
+                "필요한 호스트를 선택해 원격 작업을 이어갑니다."
+            ]
+        }
+
+        if lower.contains("browser use") && (lower.contains("탭 라우팅") || lower.contains("visible-tab")) {
+            return [
+                "Browser Use로 웹 작업을 시작합니다.",
+                "초안 브라우저 세션이 서버로 이동해도 보던 탭과 주석이 유지되는지 확인합니다.",
+                "탭 맥락이 바뀌지 않은 상태에서 디버깅이나 수정 요청을 이어갑니다."
+            ]
+        }
+
+        if lower.contains("워크스페이스 파일") {
+            return [
+                "새 스레드나 기존 스레드에서 워크스페이스 파일 브라우저를 엽니다.",
+                "필요한 파일을 미리 확인한 뒤 프롬프트에 경로를 연결합니다.",
+                "Codex에게 해당 파일 기준으로 수정이나 리뷰를 요청합니다."
+            ]
+        }
+
+        if lower.contains("디렉터리 선택기") {
+            return [
+                "새 스레드를 시작할 때 디렉터리 선택기를 엽니다.",
+                "작업할 프로젝트 폴더를 직접 선택합니다.",
+                "첫 프롬프트를 보내기 전 선택된 워크스페이스가 맞는지 확인합니다."
+            ]
+        }
+
+        if lower.contains("diff") {
+            return [
+                "변경 파일 리뷰 화면에서 전체 펼치기 또는 전체 접기를 누릅니다.",
+                "먼저 전체 구조를 훑고, 필요한 파일만 다시 펼쳐 세부 Diff를 확인합니다.",
+                "리뷰가 끝난 항목은 접어 남은 변경만 보이게 정리합니다."
+            ]
+        }
+
+        if lower.contains("mcp") && lower.contains("승인") {
+            return [
+                "MCP 승인 요청이 뜨면 작업 내용과 허용 범위를 확인합니다.",
+                "일회성 작업이면 현재 채팅에만 허용합니다.",
+                "반복해서 쓰는 신뢰 가능한 도구만 여러 채팅에 걸쳐 허용합니다."
+            ]
+        }
+
+        if lower.contains("latex") {
+            return [
+                "수식, 계산식, 기술 문서가 포함된 질문을 Codex에 보냅니다.",
+                "메시지와 계획 화면에서 LaTeX가 깨지지 않고 표시되는지 확인합니다.",
+                "긴 수식은 원문과 렌더링 결과를 함께 대조합니다."
+            ]
+        }
+
+        if lower.contains("실행 상태") {
+            return [
+                "스레드 목록과 현재 작업 행에서 실행 중, 대기 중, 사이드 채팅 상태를 확인합니다.",
+                "서브에이전트가 있는 작업은 상위 작업과 하위 상태가 다르게 보이는지 봅니다.",
+                "동시에 여러 작업을 돌릴 때 멈춘 작업과 실행 중인 작업을 분리해서 확인합니다."
+            ]
+        }
+
+        if lower.contains("페어링") || lower.contains("온보딩") {
+            return [
+                "페어링이 실패하면 표시된 오류 메시지를 먼저 확인합니다.",
+                "자동 페어링이 안 되면 수동 페어링 코드를 입력합니다.",
+                "연결 뒤에는 원하는 호스트가 선택됐는지 확인합니다."
+            ]
+        }
+
+        if lower.contains("작업 복구") || lower.contains("재연결") {
+            return [
+                "네트워크가 바뀐 뒤 작업 목록이 정상 복구되는지 확인합니다.",
+                "재연결 표시가 사라진 뒤 같은 스레드에서 이어서 프롬프트를 보냅니다.",
+                "호스트별 새로고침이 필요한 경우 해당 호스트만 다시 불러옵니다."
+            ]
+        }
+
+        if lower.contains("프로필") || lower.contains("설정 화면") {
+            return [
+                "Codex 프로필 화면에서 공유와 활동 기록 흐름을 확인합니다.",
+                "설정 화면에서 자주 쓰는 항목이 예상 위치에 있는지 확인합니다.",
+                "변경 뒤에도 계정이나 권한 정보가 과하게 노출되지 않는지 봅니다."
+            ]
+        }
+
+        if lower.contains("메시지") || lower.contains("transcript") {
+            return [
+                "긴 대화 스레드를 열어 Assistant 메시지와 Transcript 레이아웃을 확인합니다.",
+                "Rate Limit 안내가 뜨면 표시 이름이 이해하기 쉬운지 봅니다.",
+                "이전 메시지로 이동하면서 중복 표시나 어색한 줄바꿈이 없는지 확인합니다."
             ]
         }
 
@@ -542,6 +962,62 @@ public enum FriendlyReleaseDigestBuilder {
                 "완료 기준을 같이 적습니다. 예: `빌드 통과, 테스트 통과, 남은 리스크 정리`.",
                 "작업 중에는 Goal 상태를 확인해서 남은 단계와 차단 요인을 봅니다.",
                 "완료되면 Goal을 완료 처리해서 다음 작업과 섞이지 않게 합니다."
+            ]
+        }
+
+        if lower.contains("developer mode") || lower.contains("browser use") {
+            return [
+                "Codex에서 브라우저 작업을 맡길 때 Developer mode 또는 Browser use를 켭니다.",
+                "성능 문제라면 느린 화면, 콘솔 오류, 네트워크 실패가 재현되는 페이지를 열어둡니다.",
+                "Codex에게 `브라우저 콘솔과 네트워크까지 확인해서 원인 찾아줘`처럼 요청합니다."
+            ]
+        }
+
+        if lower.contains("/init") {
+            return [
+                "프로젝트를 연 뒤 Codex 입력창에 `/init`을 입력합니다.",
+                "생성된 프로젝트 지침을 확인하고 팀 규칙이나 빌드 명령을 보강합니다.",
+                "다음 작업부터 Codex가 그 지침을 기준으로 동작하는지 확인합니다."
+            ]
+        }
+
+        if lower.contains("usage-limit") || lower.contains("rate-limit") {
+            return [
+                "한도 오류가 뜨면 메시지에 표시된 요금제, 워크스페이스, 리셋 시간을 먼저 확인합니다.",
+                "작업을 계속해야 하면 리셋 가능 여부나 초대/크레딧 프로그램을 확인합니다.",
+                "팀 계정이면 워크스페이스 관리자에게 제한 상태를 공유합니다."
+            ]
+        }
+
+        if lower.contains("/usage") || lower.contains("usage views") || lower.contains("token activity") {
+            return [
+                "Codex에서 `/usage`를 열어 오늘, 이번 주, 전체 사용량을 확인합니다.",
+                "작업을 많이 맡기기 전 남은 사용량이나 최근 사용 흐름을 먼저 봅니다.",
+                "팀이나 유료 계정이면 사용량이 갑자기 늘어난 날이 있는지 확인합니다."
+            ]
+        }
+
+        if lower.contains("/import") || lower.contains("selectively importing") || lower.contains("claude code") {
+            return [
+                "Codex에서 `/import`를 실행합니다.",
+                "Claude Code에서 가져올 설정, 프로젝트 구성, 최근 채팅 중 필요한 항목만 선택합니다.",
+                "가져온 뒤 작은 작업 하나를 실행해 설정이 잘 적용됐는지 확인합니다."
+            ]
+        }
+
+        if lower.contains("unified mentions menu") || lower.contains("typing `@`") || lower.contains("typing @") {
+            return [
+                "Codex 입력창에 `@`를 입력합니다.",
+                "파일, 플러그인, 스킬 목록에서 필요한 항목을 고릅니다.",
+                "예: `@파일명 이 부분 고쳐줘`처럼 바로 작업을 이어갑니다."
+            ]
+        }
+
+        if lower.contains("scheduled automations") || lower.contains("approval mode") {
+            return [
+                "예약 자동화 하나를 작은 작업으로 실행해 승인 모드가 의도대로 적용되는지 확인합니다.",
+                "수동 승인 모드에서는 작업 전 승인 요청이 뜨는지 봅니다.",
+                "자동 실행이 필요한 작업과 승인 필요한 작업을 분리해 둡니다."
             ]
         }
 
@@ -621,6 +1097,33 @@ public enum FriendlyReleaseDigestBuilder {
 
         if lower.contains("goal") || lower.contains("/goal") {
             return L10n.t("where.goal")
+        }
+        if lower.contains("워크스페이스 파일") || lower.contains("디렉터리 선택기") {
+            return "새 스레드의 워크스페이스 선택 화면과 파일 브라우저"
+        }
+        if lower.contains("diff") {
+            return "Diff 리뷰 화면"
+        }
+        if lower.contains("mcp") && lower.contains("승인") {
+            return "MCP 승인 팝업"
+        }
+        if lower.contains("latex") {
+            return "Codex 메시지와 계획 화면"
+        }
+        if lower.contains("실행 상태") || lower.contains("서브에이전트") {
+            return "스레드 목록, 작업 행, 사이드 채팅, 서브에이전트 상태"
+        }
+        if lower.contains("페어링") || lower.contains("온보딩") {
+            return "페어링과 온보딩 화면"
+        }
+        if lower.contains("작업 복구") || lower.contains("재연결") {
+            return "작업 목록, 재연결 상태, 호스트별 새로고침"
+        }
+        if lower.contains("프로필") || lower.contains("설정 화면") {
+            return "Codex 프로필과 설정 화면"
+        }
+        if lower.contains("메시지") || lower.contains("transcript") || lower.contains("rate limit") {
+            return "대화 Transcript와 메시지 화면"
         }
         if lower.contains("conversation history") || lower.contains("search") {
             return L10n.t("where.search")
@@ -703,6 +1206,9 @@ public enum FriendlyReleaseDigestBuilder {
     private static func displayTitle(forSection title: String) -> String {
         let lower = title.lowercased()
 
+        if containsKorean(title) {
+            return title
+        }
         if lower.contains("new feature") || lower.contains("feature") {
             return L10n.t("section.newFeatures")
         }
@@ -752,8 +1258,39 @@ public enum FriendlyReleaseDigestBuilder {
         return line
     }
 
+    private static func containsKorean(_ text: String) -> Bool {
+        text.range(of: #"[가-힣]"#, options: .regularExpression) != nil
+    }
+
+    private static func readableKoreanDetail(from line: String) -> String {
+        let cleaned = line
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "*-#` "))
+
+        if let separator = cleaned.range(of: ":") {
+            let detail = cleaned[separator.upperBound...]
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !detail.isEmpty {
+                return detail
+            }
+        }
+
+        return cleaned
+    }
+
     private static func containsAny(_ haystack: String, _ needles: [String]) -> Bool {
         needles.contains { haystack.contains($0) }
+    }
+
+    private static func isSparseReleaseLine(_ line: String) -> Bool {
+        let lower = line.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if lower.range(of: #"^release\s+\d+\.\d+(\.\d+)?([-.][a-z0-9.]+)?$"#, options: .regularExpression) != nil {
+            return true
+        }
+        if lower.range(of: #"^\d+\.\d+(\.\d+)?([-.][a-z0-9.]+)?$"#, options: .regularExpression) != nil {
+            return true
+        }
+        return false
     }
 }
 
@@ -789,6 +1326,10 @@ public enum DetailedExplanationBuilder {
         let firstHighlight = highlights.first ?? item.title
         let impact = item.impactLevel.displayName
 
+        if item.source == .chatGPTReleaseNote, item.categories.contains(.mobileApp) {
+            return L10n.t("detail.summary.newFeature", primaryCategory, impact, firstHighlight)
+        }
+
         if item.categories.contains(.security) || item.categories.contains(.permission) {
             return L10n.t("detail.summary.securityPermission", primaryCategory, impact, firstHighlight)
         }
@@ -820,6 +1361,9 @@ public enum DetailedExplanationBuilder {
         }
         if item.categories.contains(.codexCLI) {
             bullets.append(L10n.t("impact.cli"))
+        }
+        if item.categories.contains(.mobileApp) {
+            bullets.append(L10n.t("impact.mobileApp"))
         }
         if item.categories.contains(.ide) {
             bullets.append(L10n.t("impact.ide"))
@@ -882,6 +1426,9 @@ public enum DetailedExplanationBuilder {
         }
         if categories.contains(.codexCLI) {
             return "Codex CLI"
+        }
+        if categories.contains(.mobileApp) {
+            return "ChatGPT iOS"
         }
         if categories.contains(.ide) {
             return "IDE"

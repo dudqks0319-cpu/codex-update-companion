@@ -8,10 +8,11 @@ protocol CodexVersionProviding {
 struct CodexVersionService: CodexVersionProviding {
     func currentSnapshot() async -> CodexInstallationSnapshot {
         async let cliInfo = cliVersionInfo()
-        async let macUpdateInfo = latestMacAppUpdate()
+        async let macUpdates = macAppUpdates()
         let appInfo = await appVersionInfo()
         let resolvedCLIInfo = await cliInfo
-        let resolvedMacUpdateInfo = await macUpdateInfo
+        let resolvedMacUpdates = await macUpdates
+        let resolvedMacUpdateInfo = resolvedMacUpdates.first
 
         return CodexInstallationSnapshot(
             appVersion: appInfo.version,
@@ -23,6 +24,7 @@ struct CodexVersionService: CodexVersionProviding {
             appUpdateDownloadURL: resolvedMacUpdateInfo?.downloadURL,
             appUpdateFeedURL: resolvedMacUpdateInfo?.appcastURL,
             appUpdateCheckFailed: resolvedMacUpdateInfo == nil,
+            appUpdateHistory: resolvedMacUpdates,
             cliVersion: resolvedCLIInfo.version,
             cliPath: resolvedCLIInfo.path,
             cliResolvedPath: resolvedCLIInfo.resolvedPath,
@@ -34,14 +36,10 @@ struct CodexVersionService: CodexVersionProviding {
 
     @MainActor
     private func appVersionInfo() -> (version: String?, build: String?, path: String?) {
-        let runningCodex = NSWorkspace.shared.runningApplications.first { app in
-            let name = app.localizedName?.lowercased() ?? ""
-            let bundleIdentifier = app.bundleIdentifier?.lowercased() ?? ""
-            return (name == "codex" || name == "openai codex" || (bundleIdentifier.contains("openai") && bundleIdentifier.contains("codex"))) &&
-                bundleIdentifier != AppConstants.bundleIdentifier
-        }
-
-        let bundleURL = runningCodex?.bundleURL ?? appURLFromWorkspace()
+        let bundleURL = Self.preferredCodexAppURL(
+            installedURL: appURLFromWorkspace(),
+            runningURL: runningCodexAppURL()
+        )
         guard let bundleURL else {
             return (nil, nil, nil)
         }
@@ -50,6 +48,22 @@ struct CodexVersionService: CodexVersionProviding {
         let version = bundle?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let build = bundle?.object(forInfoDictionaryKey: "CFBundleVersion") as? String
         return (version, build, bundleURL.path)
+    }
+
+    static func preferredCodexAppURL(installedURL: URL?, runningURL: URL?) -> URL? {
+        installedURL ?? runningURL
+    }
+
+    @MainActor
+    private func runningCodexAppURL() -> URL? {
+        NSWorkspace.shared.runningApplications.first { app in
+            let name = app.localizedName?.lowercased() ?? ""
+            let bundleIdentifier = app.bundleIdentifier?.lowercased() ?? ""
+            let isOfficialCodexBundle = bundleIdentifier == "com.openai.codex" || bundleIdentifier == "ai.openai.codex"
+            let isNamedCodexApp = (name == "codex" || name == "openai codex") && app.bundleURL?.pathExtension == "app"
+            return (isOfficialCodexBundle || isNamedCodexApp) &&
+                bundleIdentifier != AppConstants.bundleIdentifier
+        }?.bundleURL
     }
 
     @MainActor
@@ -82,16 +96,16 @@ struct CodexVersionService: CodexVersionProviding {
         return (version, cliPath, resolvedPath, installInfo?.method, installInfo?.command)
     }
 
-    private func latestMacAppUpdate() async -> CodexMacAppUpdate? {
+    private func macAppUpdates() async -> [CodexMacAppUpdate] {
         var request = URLRequest(url: AppConstants.codexMacAppcastURL)
         request.setValue(AppConstants.userAgent, forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 12
 
         do {
             let (data, _) = try await URLSession.shared.data(for: request)
-            return CodexMacAppcastParser.latestUpdate(from: data, appcastURL: AppConstants.codexMacAppcastURL)
+            return CodexMacAppcastParser.updates(from: data, appcastURL: AppConstants.codexMacAppcastURL)
         } catch {
-            return nil
+            return []
         }
     }
 
@@ -164,8 +178,11 @@ public final class CodexMacAppcastParser: NSObject, XMLParserDelegate {
     private struct ParsedItem {
         var version: String?
         var build: String?
+        var title: String?
+        var summary: String?
         var publishedAt: Date?
         var downloadURL: URL?
+        var releaseNotesURL: URL?
     }
 
     private var items: [ParsedItem] = []
@@ -174,25 +191,36 @@ public final class CodexMacAppcastParser: NSObject, XMLParserDelegate {
     private var currentText = ""
 
     public static func latestUpdate(from data: Data, appcastURL: URL) -> CodexMacAppUpdate? {
+        updates(from: data, appcastURL: appcastURL).first
+    }
+
+    public static func updates(from data: Data, appcastURL: URL) -> [CodexMacAppUpdate] {
         let delegate = CodexMacAppcastParser()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
 
-        guard parser.parse(), let item = delegate.items.first else {
-            return nil
+        guard parser.parse() else {
+            return []
         }
 
-        guard let version = item.version, let build = item.build else {
-            return nil
-        }
+        return delegate.items
+            .compactMap { item -> CodexMacAppUpdate? in
+                guard let version = item.version, let build = item.build else {
+                    return nil
+                }
 
-        return CodexMacAppUpdate(
-            version: version,
-            build: build,
-            publishedAt: item.publishedAt,
-            downloadURL: item.downloadURL,
-            appcastURL: appcastURL
-        )
+                return CodexMacAppUpdate(
+                    version: version,
+                    build: build,
+                    title: item.title,
+                    summary: item.summary,
+                    publishedAt: item.publishedAt,
+                    downloadURL: item.downloadURL,
+                    releaseNotesURL: item.releaseNotesURL,
+                    appcastURL: appcastURL
+                )
+            }
+            .sorted(by: Self.sortNewestFirst)
     }
 
     public func parser(
@@ -216,6 +244,15 @@ public final class CodexMacAppcastParser: NSObject, XMLParserDelegate {
 
         if elementName == "enclosure", let urlString = attributeDict["url"] {
             currentItem?.downloadURL = URL(string: urlString)
+            if let build = Self.attribute("sparkle:version", "version", in: attributeDict) {
+                currentItem?.build = build
+            }
+            if let version = Self.attribute("sparkle:shortVersionString", "shortVersionString", in: attributeDict) {
+                currentItem?.version = version
+            }
+            if let releaseNotes = Self.attribute("sparkle:releaseNotesLink", "releaseNotesLink", in: attributeDict) {
+                currentItem?.releaseNotesURL = URL(string: releaseNotes)
+            }
         }
     }
 
@@ -242,9 +279,14 @@ public final class CodexMacAppcastParser: NSObject, XMLParserDelegate {
 
         switch element {
         case "title":
+            currentItem?.title = text
             if currentItem?.version == nil {
                 currentItem?.version = text
             }
+        case "description", "sparkle:releaseNotes", "releaseNotes":
+            currentItem?.summary = Self.normalizedText(text)
+        case "sparkle:releaseNotesLink", "releaseNotesLink":
+            currentItem?.releaseNotesURL = URL(string: text)
         case "sparkle:version", "version":
             currentItem?.build = text
         case "sparkle:shortVersionString", "shortVersionString":
@@ -259,6 +301,35 @@ public final class CodexMacAppcastParser: NSObject, XMLParserDelegate {
         default:
             break
         }
+    }
+
+    private static func attribute(_ names: String..., in attributes: [String: String]) -> String? {
+        for name in names {
+            if let value = attributes[name] {
+                return value
+            }
+        }
+        return nil
+    }
+
+    private static func normalizedText(_ text: String) -> String? {
+        let normalized = text
+            .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return normalized.isEmpty ? nil : normalized
+    }
+
+    private static func sortNewestFirst(_ left: CodexMacAppUpdate, _ right: CodexMacAppUpdate) -> Bool {
+        if let leftDate = left.publishedAt, let rightDate = right.publishedAt, leftDate != rightDate {
+            return leftDate > rightDate
+        }
+
+        if let leftBuild = Int(left.build), let rightBuild = Int(right.build), leftBuild != rightBuild {
+            return leftBuild > rightBuild
+        }
+
+        return left.version.compare(right.version, options: .numeric) == .orderedDescending
     }
 
     private static let pubDateFormatter: DateFormatter = {

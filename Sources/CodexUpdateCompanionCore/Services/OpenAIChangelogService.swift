@@ -90,8 +90,8 @@ public enum OpenAIChangelogParser {
                 return nil
             }
 
-            let title = firstSentence(from: chunk)
-            let summary = String(chunk.prefix(700))
+            let title = titleLine(from: chunk)
+            let summary = String(chunk.prefix(1_600))
             let surface = surface(for: "\(title) \(summary)")
             let slug = stableSlug(title: title, dateText: dateText)
 
@@ -115,10 +115,18 @@ public enum OpenAIChangelogParser {
         html
             .replacingOccurrences(of: #"<script[\s\S]*?</script>"#, with: " ", options: .regularExpression)
             .replacingOccurrences(of: #"<style[\s\S]*?</style>"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"<h[1-6][^>]*>"#, with: "\n# ", options: .regularExpression)
+            .replacingOccurrences(of: #"</h[1-6]>"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"<li[^>]*>"#, with: "\n* ", options: .regularExpression)
+            .replacingOccurrences(of: #"</li>"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"<(p|div|section|article|br|ul|ol)[^>]*>"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"</(p|div|section|article|ul|ol)>"#, with: "\n", options: .regularExpression)
             .replacingOccurrences(of: #"<[^>]+>"#, with: " ", options: .regularExpression)
             .replacingOccurrences(of: "&amp;", with: "&")
             .replacingOccurrences(of: "&nbsp;", with: " ")
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"[ \t\r\f]+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func dateMatches(in text: String) -> [DateMatch] {
@@ -141,13 +149,39 @@ public enum OpenAIChangelogParser {
         return nil
     }
 
-    private static func firstSentence(from text: String) -> String {
+    private static func titleLine(from text: String) -> String {
+        let lines = text.components(separatedBy: .newlines)
+        for rawLine in lines {
+            let line = rawLine
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .trimmingCharacters(in: CharacterSet(charactersIn: "*# "))
+
+            guard !line.isEmpty, !isSectionHeading(line) else {
+                continue
+            }
+
+            return String(line.prefix(90)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let separators = CharacterSet(charactersIn: ".\n")
-        if let range = cleaned.rangeOfCharacter(from: separators) {
+        if let range = cleaned.range(of: #"(?<=[a-zA-Z가-힣])\."#, options: .regularExpression) {
             return String(cleaned[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return String(cleaned.prefix(90)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func isSectionHeading(_ line: String) -> Bool {
+        let lower = line.lowercased()
+        return [
+            "new features",
+            "bug fixes",
+            "improvements and bug fixes",
+            "performance improvements and bug fixes",
+            "documentation",
+            "chores",
+            "changelog",
+            "view details"
+        ].contains(lower)
     }
 
     private static func surface(for text: String) -> CodexSurface {

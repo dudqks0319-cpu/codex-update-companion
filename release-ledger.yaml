@@ -1,0 +1,93 @@
+schema_version: 1
+
+project:
+  name: "Codex Update Companion"
+  slug: "codex-update-companion"
+  platforms:
+    - "macos"
+    - "swiftpm"
+    - "github-releases"
+  owner: "me"
+  release_goal: "Codex 업데이트를 사람이 이해하기 쉬운 메뉴바 앱으로 보여주는 notarized macOS beta를 안정적으로 유지한다."
+
+candidate:
+  phase: "beta_release_existing_current_changes_unverified"
+  version: "0.1.0-beta.2"
+  build_number: "not_applicable"
+  git_sha: "3f3e30a"
+  branch: "main"
+  dirty_state: "dirty_before_harness_existing_user_or_agent_changes"
+  source_of_truth: "README.md, docs/releases"
+
+local_checks:
+  - name: "Swift build"
+    command: "swift build"
+    status: "available_not_rerun_by_harness"
+    evidence: "README.md"
+  - name: "Swift tests"
+    command: "swift test"
+    status: "available_not_rerun_by_harness"
+    evidence: "README.md"
+  - name: "Bundle verification"
+    command: "./script/verify_bundle.sh"
+    status: "available_not_rerun_by_harness"
+    evidence: "README.md"
+
+runtime_checks:
+  - name: "Development app launch"
+    target: "macOS app bundle"
+    status: "available_not_rerun_by_harness"
+    evidence: "README.md"
+  - name: "Menu bar dogfooding"
+    target: "local macOS"
+    status: "needs_current_confirmation"
+    evidence: ""
+
+external_checks:
+  - name: "GitHub release asset"
+    target: "github-releases"
+    status: "documented_existing_beta"
+    evidence: "README.md"
+  - name: "Apple notarization"
+    target: "notary"
+    status: "documented_existing_beta"
+    evidence: "README.md"
+  - name: "Current dirty changes release readiness"
+    target: "local"
+    status: "blocked"
+    evidence: ""
+
+security:
+  secrets:
+    status: "low_risk_public_sources_only"
+    evidence: "README.md documents no OpenAI login, no GitHub token, no project-folder scan."
+  authz:
+    status: "not_applicable"
+    evidence: "No account system."
+  privacy:
+    status: "documented"
+    evidence: "README.md"
+  payments_legal:
+    status: "not_applicable"
+    evidence: "No payment flow."
+
+blockers:
+  - id: "P0-CODEX-CURRENT-VERIFY"
+    severity: "P0"
+    status: "open"
+    title: "Current dirty changes have not been verified with swift build/test and bundle verification in this harness pass."
+    owner: "Codex"
+    evidence: ""
+    due: "before_next_beta"
+  - id: "P1-CODEX-DOGFOOD"
+    severity: "P1"
+    status: "open"
+    title: "Current menu bar behavior should be dogfooded after verification before publishing another beta."
+    owner: "me"
+    evidence: ""
+    due: "before_next_beta"
+
+next_action:
+  owner: "Codex"
+  command: "swift test"
+  description: "Run current Swift tests, then verify the app bundle before preparing another beta."

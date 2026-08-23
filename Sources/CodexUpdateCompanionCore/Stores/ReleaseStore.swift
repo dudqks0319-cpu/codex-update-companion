@@ -2,6 +2,76 @@ import AppKit
 import Combine
 import Foundation
 
+struct ReleaseDisplaySection: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let systemImage: String
+    let releases: [ReleaseItem]
+}
+
+enum ReleaseFeedScope: String, CaseIterable, Identifiable {
+    case macApp = "mac_app"
+    case cli
+    case githubReleases = "github_releases"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .macApp:
+            L10n.t("updates.filter.macApp")
+        case .cli:
+            L10n.t("updates.filter.cli")
+        case .githubReleases:
+            L10n.t("updates.filter.github")
+        }
+    }
+
+    var sectionTitle: String {
+        switch self {
+        case .macApp:
+            L10n.t("updates.section.macApp")
+        case .cli:
+            L10n.t("updates.section.cli")
+        case .githubReleases:
+            L10n.t("updates.section.github")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .macApp:
+            "macwindow"
+        case .cli:
+            "terminal"
+        case .githubReleases:
+            "tag"
+        }
+    }
+
+    var emptyTitle: String {
+        switch self {
+        case .macApp:
+            L10n.t("updates.empty.macApp.title")
+        case .cli:
+            L10n.t("updates.empty.cli.title")
+        case .githubReleases:
+            L10n.t("updates.empty.github.title")
+        }
+    }
+
+    var emptyMessage: String {
+        switch self {
+        case .macApp:
+            L10n.t("updates.empty.macApp.message")
+        case .cli:
+            L10n.t("updates.empty.cli.message")
+        case .githubReleases:
+            L10n.t("updates.empty.github.message")
+        }
+    }
+}
+
 @MainActor
 public final class ReleaseStore: ObservableObject {
     @Published var releases: [ReleaseItem]
@@ -31,6 +101,59 @@ public final class ReleaseStore: ObservableObject {
         }
     }
 
+    var visibleReleaseSections: [ReleaseDisplaySection] {
+        visibleReleaseSections(for: .macApp)
+    }
+
+    func visibleReleaseSections(for scope: ReleaseFeedScope) -> [ReleaseDisplaySection] {
+        let scopedReleases = visibleReleases.filter { release in
+            Self.includes(release, in: scope)
+        }
+        guard !scopedReleases.isEmpty else {
+            return []
+        }
+
+        return [
+            ReleaseDisplaySection(
+                id: scope.id,
+                title: scope.sectionTitle,
+                systemImage: scope.systemImage,
+                releases: scopedReleases
+            )
+        ]
+    }
+
+    func visibleReleaseCount(for scope: ReleaseFeedScope) -> Int {
+        let releaseCount = visibleReleases.filter { release in
+            Self.includes(release, in: scope)
+        }.count
+
+        if scope == .macApp {
+            if let historyCount = currentInstallation?.recentMacAppUpdates.count, historyCount > 0 {
+                return releaseCount + historyCount
+            }
+
+            if currentInstallation?.isMacAppUpdateAvailable == true {
+                return releaseCount + 1
+            }
+        }
+
+        return releaseCount
+    }
+
+    func macAppDetailsRelease(for update: CodexMacAppUpdate) -> ReleaseItem? {
+        let family = Self.macVersionFamily(for: update.version)
+        let matchingOfficialRelease = releases
+            .filter { release in
+                release.source == .openAIChangelog &&
+                    release.categories.contains(.codexApp) &&
+                    Self.macRelease(release, matchesVersionFamily: family)
+            }
+            .max { $0.publishedAt < $1.publishedAt }
+
+        return matchingOfficialRelease ?? BuiltInReleaseNotes.macAppReleaseNote(for: update.version)
+    }
+
     var changelogURL: URL {
         AppConstants.codexChangelogURL
     }
@@ -40,7 +163,9 @@ public final class ReleaseStore: ObservableObject {
     }
 
     var latestGitHubRelease: ReleaseItem? {
-        releases.max { $0.publishedAt < $1.publishedAt }
+        releases
+            .filter { $0.source == .githubRelease }
+            .max { $0.publishedAt < $1.publishedAt }
     }
 
     var latestCLIRelease: ReleaseItem? {
@@ -55,6 +180,17 @@ public final class ReleaseStore: ObservableObject {
             .max { $0.publishedAt < $1.publishedAt }
     }
 
+    var latestMacAppUpdateDetailsRelease: ReleaseItem? {
+        if let update = currentInstallation?.recentMacAppUpdates.first,
+           let release = macAppDetailsRelease(for: update) {
+            return release
+        }
+
+        return releases
+            .filter { $0.source == .openAIChangelog && $0.categories.contains(.codexApp) }
+            .max { $0.publishedAt < $1.publishedAt }
+    }
+
     private let cacheStore: ReleaseCacheStore
     private let githubService: any GitHubReleaseFetching
     private let changelogService: any OpenAIChangelogFetching
@@ -62,6 +198,7 @@ public final class ReleaseStore: ObservableObject {
     private let notificationService: any NotificationSending
     private let loginItemService: LoginItemService
     private let versionService: any CodexVersionProviding
+    private let builtInReleaseNotes: [ReleaseItem]
     private let defaults: UserDefaults
 
     public convenience init() {
@@ -73,6 +210,7 @@ public final class ReleaseStore: ObservableObject {
             notificationService: NotificationService(),
             loginItemService: LoginItemService(),
             versionService: CodexVersionService(),
+            builtInReleaseNotes: BuiltInReleaseNotes.items,
             defaults: .standard
         )
     }
@@ -85,6 +223,7 @@ public final class ReleaseStore: ObservableObject {
         notificationService: any NotificationSending = NotificationService(),
         loginItemService: LoginItemService = LoginItemService(),
         versionService: any CodexVersionProviding = CodexVersionService(),
+        builtInReleaseNotes: [ReleaseItem] = [],
         defaults: UserDefaults = .standard
     ) {
         self.cacheStore = cacheStore
@@ -94,6 +233,7 @@ public final class ReleaseStore: ObservableObject {
         self.notificationService = notificationService
         self.loginItemService = loginItemService
         self.versionService = versionService
+        self.builtInReleaseNotes = builtInReleaseNotes
         self.defaults = defaults
 
         releases = cacheStore.load()
@@ -139,7 +279,7 @@ public final class ReleaseStore: ObservableObject {
             try await changelogService.fetchLatestEntries()
         }
 
-        let fetched = githubResult.items + changelogResult.items
+        let fetched = builtInReleaseNotes + githubResult.items + changelogResult.items
         if fetched.isEmpty, let error = githubResult.error ?? changelogResult.error {
             errorMessage = errorMessage(for: error)
             isLoading = false
@@ -318,6 +458,42 @@ public final class ReleaseStore: ObservableObject {
 
         let categories = rawValues.compactMap(Category.init(rawValue:))
         return Set(categories)
+    }
+
+    private static func includes(_ release: ReleaseItem, in scope: ReleaseFeedScope) -> Bool {
+        switch scope {
+        case .macApp:
+            isMacAppDisplayRelease(release)
+        case .cli:
+            isCLIDisplayRelease(release)
+        case .githubReleases:
+            release.source == .githubRelease
+        }
+    }
+
+    private static func isCLIDisplayRelease(_ release: ReleaseItem) -> Bool {
+        release.source != .githubRelease && release.categories.contains(.codexCLI)
+    }
+
+    private static func isMacAppDisplayRelease(_ release: ReleaseItem) -> Bool {
+        release.source != .githubRelease && release.categories.contains(.codexApp)
+    }
+
+    private static func macVersionFamily(for version: String) -> String {
+        version
+            .split(separator: ".")
+            .prefix(2)
+            .joined(separator: ".")
+    }
+
+    private static func macRelease(_ release: ReleaseItem, matchesVersionFamily family: String) -> Bool {
+        guard !family.isEmpty else {
+            return false
+        }
+
+        return release.title.contains(family) ||
+            release.version.contains(family) ||
+            release.rawBody.contains(family)
     }
 }
 

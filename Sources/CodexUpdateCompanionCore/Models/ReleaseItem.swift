@@ -56,6 +56,7 @@ public enum ImpactLevel: String, Codable, CaseIterable, Comparable, Sendable {
 public enum Category: String, Codable, CaseIterable, Identifiable, Sendable {
     case codexApp = "codex_app"
     case codexCLI = "codex_cli"
+    case mobileApp = "mobile_app"
     case ide
     case githubReview = "github_review"
     case sandbox
@@ -73,6 +74,8 @@ public enum Category: String, Codable, CaseIterable, Identifiable, Sendable {
             L10n.t("category.codexApp")
         case .codexCLI:
             L10n.t("category.codexCLI")
+        case .mobileApp:
+            L10n.t("category.mobileApp")
         case .ide:
             L10n.t("category.ide")
         case .githubReview:
@@ -98,6 +101,8 @@ public enum Category: String, Codable, CaseIterable, Identifiable, Sendable {
             "macwindow"
         case .codexCLI:
             "terminal"
+        case .mobileApp:
+            "iphone"
         case .ide:
             "curlybraces.square"
         case .githubReview:

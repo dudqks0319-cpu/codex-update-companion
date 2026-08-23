@@ -80,7 +80,7 @@ struct ReleaseDetailView: View {
         DetailSection(title: L10n.t("detail.section.overview")) {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(digest.changes.prefix(5).enumerated()), id: \.element.id) { index, change in
-                    FriendlyChangeRow(index: index + 1, change: change, showsEvidence: false)
+                    FriendlyChangeRow(index: index + 1, change: change, showsEvidence: false, showsUsage: true, usageLimit: 2)
                 }
             }
         }
@@ -208,31 +208,60 @@ private struct FriendlyChangeRow: View {
     let change: FriendlyChange
     let showsEvidence: Bool
     var showsUsage = false
+    var usageLimit = 3
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.t("change.row.title", index, change.areaTitle, change.kindTitle))
-                .font(.callout.weight(.semibold))
-            Text(change.plainDetail)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Text("\(index)")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 22, height: 22)
+                    .background(.blue, in: Circle())
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(change.userBenefitTitle)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: 6) {
+                        DetailChangePill(text: change.areaTitle)
+                        DetailChangePill(text: change.kindTitle)
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                Label(L10n.t("release.block.benefit"), systemImage: "checkmark.circle")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+
+                Text(change.plainDetail)
+                    .font(.callout)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if showsUsage {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(L10n.t("detail.whyItMatters"))
+                    Label(L10n.t("release.block.reason"), systemImage: "lightbulb")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
+
                     Text(change.whyItMatters)
                         .font(.callout)
+                        .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text(L10n.t("detail.howToUse"))
+                    Label(L10n.t("release.block.useNow"), systemImage: "play.circle")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
 
-                    ForEach(Array(change.howToUse.enumerated()), id: \.offset) { stepIndex, step in
+                    ForEach(Array(change.howToUse.prefix(usageLimit).enumerated()), id: \.offset) { stepIndex, step in
                         Text("\(stepIndex + 1). \(step)")
                             .font(.callout)
+                            .lineSpacing(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
@@ -253,6 +282,19 @@ private struct FriendlyChangeRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+}
+
+private struct DetailChangePill: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(.quaternary.opacity(0.65), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 

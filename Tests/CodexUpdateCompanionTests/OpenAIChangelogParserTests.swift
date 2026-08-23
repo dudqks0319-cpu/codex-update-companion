@@ -24,4 +24,34 @@ final class OpenAIChangelogParserTests: XCTestCase {
         XCTAssertTrue(entries.contains { $0.surface == .cli })
         XCTAssertTrue(entries.allSatisfy { $0.url == URL(string: "https://developers.openai.com/codex/changelog")! })
     }
+
+    func testPreservesChangelogListItemsForReadableCards() throws {
+        let html = """
+        <html><body>
+          <h2>Jun 11, 2026</h2>
+          <h3>Codex app update</h3>
+          <h4>New features</h4>
+          <ul>
+            <li>Browser use now supports Developer Mode.</li>
+            <li>The Codex app now supports /init from the input box.</li>
+          </ul>
+          <h4>Performance improvements and bug fixes</h4>
+          <ul>
+            <li>Improved Browser use performance and download handling.</li>
+            <li>Fixed scheduled automations not respecting the selected approval mode.</li>
+          </ul>
+        </body></html>
+        """
+
+        let entries = OpenAIChangelogParser.entries(
+            from: Data(html.utf8),
+            baseURL: URL(string: "https://developers.openai.com/codex/changelog")!
+        )
+
+        let entry = try XCTUnwrap(entries.first)
+
+        XCTAssertEqual(entry.title, "Codex app update")
+        XCTAssertTrue(entry.summary.contains("\n* Browser use now supports Developer Mode."))
+        XCTAssertTrue(entry.summary.contains("\n* Fixed scheduled automations not respecting the selected approval mode."))
+    }
 }
